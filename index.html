@@ -118,7 +118,7 @@ input[type=text],input[type=search]{width:100%;min-height:44px;border-radius:10p
   </section>
   <section><h3>Play along to any recording</h3>
     <p>Choose a song file you own. The tempo is worked out from the recording, and the drum part follows its quiet and loud sections. It suits music with a steady beat. Songs from streaming apps such as Spotify or Apple Music can't be used, because those apps lock their files.</p>
-    <div class="row"><label>Beat <select id="anyM"><option value="4">4/4, most songs</option><option value="6">6/8, swaying</option><option value="3">3/4, waltz</option></select></label><label>BPM, if you know it <input id="anyBpm" type="number" min="30" max="250" step="0.1"></label></div>
+    <div class="row"><label>Beat <select id="anyM"><option value="4">4/4, most songs</option><option value="5">4/4, dance beat</option><option value="8">4/4, fast song</option><option value="6">6/8, swaying</option><option value="3">3/4, waltz</option></select></label><label>BPM, if you know it <input id="anyBpm" type="number" min="30" max="250" step="0.1"></label></div>
     <div class="row"><button id="anyBtn" class="go">Choose a song</button><input id="anyFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" hidden><input id="ownFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" hidden></div>
     <p id="anyMsg" role="status"></p>
   </section>
@@ -156,6 +156,7 @@ input[type=text],input[type=search]{width:100%;min-height:44px;border-radius:10p
     <div class="row"><label>Correction (ms) <input id="lat" type="number" step="5" value="0"></label></div>
   </section>
   <section><h3>Sound and view</h3>
+    <div class="row"><button id="test">Test sound</button></div><p id="testMsg" role="status"></p>
     <label class="chk"><input type="checkbox" id="oClick"> Metronome</label>
     <label class="chk"><input type="checkbox" id="oGuide"> Play the song's drum part for me to follow</label>
     <label class="chk"><input type="checkbox" id="oBack"> Play backing notes</label>
@@ -267,6 +268,8 @@ const FEEL={
  3:{bpb:3,none:{HH:N12},lv:[{HH:'x---x---x---',BD:'x-----------'},{HH:'x-x-x-x-x-x-',SN:'--------x---',BD:'x-----------'},{RD:'x-x-x-x-x-x-',SN:'----x---x---',BD:'x-----------'},{RD:'x-x-x-x-x-x-',SN:'----x---x---',BD:'x-----x-----'}],fill:{HH:'x-x---------',SN:'----x-x-----',T1:'--------x---',FT:'----------x-',BD:'x-----------'},end:{CC:'x'+'-'.repeat(11),BD:'x'+'-'.repeat(11)}},
  6:{bpb:2,none:{HH:N12},lv:[{HH:'x-----x-----',BD:'x-----------'},{HH:'x-x-x-x-x-x-',SN:'------x-----',BD:'x---------x-'},{RD:'x-x-x-x-x-x-',SN:'------x-----',BD:'x---x-----x-'},{RD:'x-x-x-x-x-x-',SN:'------x-----',BD:'x---x---x-x-'}],fill:{HH:'x-x-x-------',SN:'------x-----',T1:'--------x---',FT:'----------x-',BD:'x-----------'},end:{CC:'x'+'-'.repeat(11),BD:'x'+'-'.repeat(11)}}
 };
+FEEL[5]={bpb:4,none:{HH:N16},lv:[{HH:'--x---x---x---x-',BD:'x-------x-------'},{HH:'--x---x---x---x-',SN:'----x-------x---',BD:'x---x---x---x---'},{HH:'x-x-x-x-x-x-x-x-',SN:'----x-------x---',BD:'x---x---x---x---'},{HH:'x-o-x-o-x-o-x-o-',SN:'----x-------x---',BD:'x---x---x---x---'}],fill:{HH:'x-x-x-x---------',SN:'----x---x-x-----',T1:'------------x---',FT:'--------------x-',BD:'x---x---x---x---'},end:FEEL[4].end};
+FEEL[8]={bpb:4,none:{HH:N16},lv:[{HH:'x---x---x---x---',BD:'x-------x-------'},{HH:'x---x---x---x---',SN:'----x-------x---',BD:'x-------x-------'},{RD:'x---x---x---x---',SN:'----x-------x---',BD:'x-------x-------'},{RD:'x---x---x---x---',SN:'----x-------x---',BD:'x-----x-x-------'}],fill:{HH:'x---------------',SN:'----x---x-------',T1:'------------x---',FT:'--------------x-',BD:'x-------x-------'},end:FEEL[4].end};
 function partTab(m,lv,fills=[]){
   const F=FEEL[m];let since=0;
   return tabText(lv.map((v,i)=>{
@@ -298,20 +301,30 @@ const HYMNS=[
   chords:'1 5 1 1 6m/2m 5 5/2m 5 1 4/1 5 5 1 1 1 1/5 4/2m 5/4 1/5 1'},
  {name:'Silent Night',ch:'Christmas',bpm:92,m:3,root:58,lv:[0,1],
   mel:"5:1.5 6:.5 5:1|3:3|5:1.5 6:.5 5:1|3:3|2':2 2':1|7:3|1':2 1':1|5:3|6:2 6:1|1':1.5 7:.5 6:1|5:1.5 6:.5 5:1|3:3|6:2 6:1|1':1.5 7:.5 6:1|5:1.5 6:.5 5:1|3:3|2':2 2':1|4':1.5 2':.5 7:1|1':3|3':3|1':1 5:1 3:1|5:1.5 4:.5 2:1|1:3|1:3",
-  chords:'1 1 1 1 5 5 1 1 4 4 1 1 4 4 1 1 5 5 1 1 1 5 1 1'}
+  chords:'1 1 1 1 5 5 1 1 4 4 1 1 4 4 1 1 5 5 1 1 1 5 1 1'},
+ {"name": "Jesus Loves Me", "ch": "Hymns", "bpm": 96, "m": 4, "root": 62, "lv": [0, 1, 2], "mel": "5:1 3:1 3:1 2:1|3:1 5:1 5:2|6:1 6:1 1':1 6:1|6:1 5:1 5:2|5:1 3:1 3:1 2:1|3:1 5:1 5:2|6:1 6:1 5:1 1:1|3:1 2:1 1:2|5:2 3:1 5:1|6:1 1':3|5:2 3:1 1:1|3:1 2:3|5:2 3:1 5:1|6:1 1':2 6:1|5:1 1:1 3:1.5 2:.5|1:4", "chords": "1 1 4 1 1 1 4/1 5/1 1 4 1 5 1 4 1/5 1"},
+ {"name": "Glory, Glory, Hallelujah", "ch": "Hymns", "bpm": 112, "m": 4, "root": 58, "lv": [1, 1, 2, 3], "mel": "5:1.5 4:.5 3:1.5 5:.5|1':1.5 2':.5 3':1 1':1|6:1.5 7:.5 1':1.5 7:.5|1':1.5 6:.5 5:1 3:1|5:1.5 4:.5 3:1.5 5:.5|1':1.5 2':.5 3':1 1':.5 1':.5|2':1 2':1 1':1 7:1|1':4", "chords": "1 1 4 1 1 6m 2m/5 1"},
+ {"name": "Jingle Bells", "ch": "Christmas", "bpm": 176, "m": 8, "root": 67, "cut": 16, "lv": [[0, 1], [1, 3]], "mel": "5,:1 3:1 2:1 1:1|5,:3 5,:.5 5,:.5|5,:1 3:1 2:1 1:1|6,:4|6,:1 4:1 3:1 2:1|7,:4|5:1 5:1 4:1 2:1|3:4|5,:1 3:1 2:1 1:1|5,:4|5,:1 3:1 2:1 1:1|6,:3 6,:1|6,:1 4:1 3:1 2:1|5:1 5:1 5:1 5:1|6:1 5:1 4:1 2:1|1:2 5:2|3:1 3:1 3:2|3:1 3:1 3:2|3:1 5:1 1:1.5 2:.5|3:4|4:1 4:1 4:1.5 4:.5|4:1 3:1 3:1 3:.5 3:.5|3:1 2:1 2:1 3:1|2:2 5:2|3:1 3:1 3:2|3:1 3:1 3:2|3:1 5:1 1:1.5 2:.5|3:4|4:1 4:1 4:1.5 4:.5|4:1 3:1 3:1 3:.5 3:.5|5:1 5:1 4:1 2:1|1:4", "chords": "1 1 1 4 4 5 5 1 1 1 1 4 4 5 5 1 1 1 1 1 4 1 5 5 1 1 1 1 4 1 5 1"},
+ {"name": "Deck the Halls", "ch": "Christmas", "bpm": 132, "m": 8, "root": 65, "lv": [1, 2, 3], "mel": "5:1.5 4:.5 3:1 2:1|1:1 2:1 3:1 1:1|2:.5 3:.5 4:.5 2:.5 3:1.5 2:.5|1:1 7,:1 1:2|5:1.5 4:.5 3:1 2:1|1:1 2:1 3:1 1:1|2:.5 3:.5 4:.5 2:.5 3:1.5 2:.5|1:1 7,:1 1:2|2:1.5 3:.5 4:1 2:1|3:1.5 4:.5 5:1 2:1|3:.5 #4:.5 5:1 6:.5 7:.5 1':1|7:1 6:1 5:2|5:1.5 4:.5 3:1 2:1|1:1 2:1 3:1 1:1|6:.5 6:.5 6:.5 6:.5 5:1.5 4:.5|3:1 2:1 1:2", "chords": "1 1 5/1 5/1 1 1 5/1 5/1 5 1 1 5 1 1 4/1 5/1"},
+ {"name": "Angels We Have Heard on High", "ch": "Christmas", "bpm": 108, "m": 4, "root": 65, "cut": 8, "lv": [[0, 2], [1, 3]], "mel": "3:1 3:1 3:1 5:1|5:1.5 4:.5 3:2|3:1 2:1 3:1 5:1|3:1.5 2:.5 1:2|3:1 3:1 3:1 5:1|5:1.5 4:.5 3:2|3:1 2:1 3:1 5:1|3:1.5 2:.5 1:2|5:2 6:.5 5:.5 4:.5 3:.5|4:2 5:.5 4:.5 3:.5 2:.5|3:2 4:.5 3:.5 2:.5 1:.5|2:1.5 5,:.5 5,:2|1:1 2:1 3:1 4:1|3:2 2:2|5:2 6:.5 5:.5 4:.5 3:.5|4:2 5:.5 4:.5 3:.5 2:.5|3:2 4:.5 3:.5 2:.5 1:.5|2:1.5 5,:.5 5,:2|1:1 2:1 3:1 4:1|3:2 2:2|1:4", "chords": "1 5/1 1 5/1 1 5/1 1 5/1 1/6m 2m/5 1/4 5 1 1/5 1/6m 2m/5 1/4 5 1 1/5 1"},
+ {"name": "Auld Lang Syne", "ch": "Feel good", "bpm": 100, "m": 4, "root": 65, "pick": "r:3 5,:1", "tail": 1, "cut": 8, "lv": [[0, 1], [1, 3]], "mel": "1:1.5 1:.5 1:1 3:1|2:1.5 1:.5 2:1 3:1|1:1.5 1:.5 3:1 5:1|6:3 6:1|5:1.5 3:.5 3:1 1:1|2:1.5 1:.5 2:1 3:1|1:1.5 6,:.5 6,:1 5,:1|1:3 6:1|5:1.5 3:.5 3:1 1:1|2:1.5 1:.5 2:1 6:1|5:1.5 3:.5 3:1 5:1|6:3 1':1|5:1.5 3:.5 3:1 1:1|2:1.5 1:.5 2:1 3:1|1:1.5 6,:.5 6,:1 5,:1|1:3", "chords": "1 5 1 4 1 5 4/5 1 1 5 1 4 1 5 4/5 1"},
+ {"name": "Can-Can", "ch": "Feel good", "bpm": 138, "m": 8, "root": 62, "lv": [0, 1, 2, 3], "mel": "1:2 2:.5 4:.5 3:.5 2:.5|5:1 5:1 5:.5 6:.5 3:.5 4:.5|2:1 2:1 2:.5 4:.5 3:.5 2:.5|1:.5 1':.5 7:.5 6:.5 5:.5 4:.5 3:.5 2:.5|1:2 2:.5 4:.5 3:.5 2:.5|5:1 5:1 5:.5 6:.5 3:.5 4:.5|2:1 2:1 2:.5 4:.5 3:.5 2:.5|1:.5 5:.5 2:.5 3:.5 1:2", "chords": "1/5 1 5 1/5 1/5 1 5 1"}
 ];
 const DEG=[0,2,4,5,7,9,11],bar1=x=>x.trim().split(/\s+/).map(t=>{const m=t.match(/^(#?)([r1-7])([,']?):([\d.]+)$/);return{d:+m[4],n:m[2]==='r'?null:DEG[m[2]-1]+(m[1]?1:0)+(m[3]===','?-12:m[3]?12:0)}});
 for(const h of HYMNS){
   const body=h.mel.split('|').map(bar1),n=body.length,ch=h.chords.split(' '),v=h.lv.length,p=h.pick?bar1(h.pick):null,lv=[],fills=[];
   h.bars=[];h.prog=[];if(p){h.bars.push(p);h.prog.push(null);lv.push(-1)}
-  h.lv.forEach((l,k)=>{body.forEach((b,i)=>{let x=b;if(h.tail&&i===n-1)x=b.concat(k<v-1?p.slice(p[0].n==null?1:0):[{d:h.tail,n:null}]);h.bars.push(x);h.prog.push(ch[i]);lv.push(l)});if(k<v-1)fills.push(lv.length-1)});
+  h.lv.forEach((l,k)=>{body.forEach((b,i)=>{let x=b;if(h.tail&&i===n-1)x=b.concat(k<v-1?p.slice(p[0].n==null?1:0):[{d:h.tail,n:null}]);h.bars.push(x);h.prog.push(ch[i]);lv.push(h.cut?l[i<h.cut?0:1]:l)});if(k<v-1)fills.push(lv.length-1)});
   if(h.name==='Joyful, Joyful, We Adore Thee'||h.name.startsWith('What'))fills.push((p?1:0)+7);
   h.bpb=FEEL[h.m].bpb;h.tab=partTab(h.m,lv,fills);h.note=h.bpm+' BPM';BUILT.push(h);
 }
 /* tempos of the original recordings; the practice parts are simplified and original to this page */
 const PRACT=[0,0,0,0,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,0,0,1,1,1,1,3,3,3,3,3,3,3,3,3];
-for(const[name,bpm,m]of[['How Great Is Our God',76,4],['Our God',105,4],['Good Good Father',72.5,6],['Holy Forever',72,4],['Whom Shall I Fear',74,4],['Holy Is the Lord',84,4],['Amazing Grace (My Chains Are Gone)',63,4]])
-  BUILT.push({name,bpm,m,ch:'Chris Tomlin',bpb:FEEL[m].bpb,note:bpm+'\u00a0BPM',tab:partTab(m,PRACT),own:true});
+const OWN=[['Chris Tomlin','Chris Tomlin',['How Great Is Our God',76,4],['Our God',105,4],['Good Good Father',72.5,6],['Holy Forever',72,4],['Whom Shall I Fear',74,4],['Holy Is the Lord',84,4],['Amazing Grace (My Chains Are Gone)',63,4]],
+ ['More worship','Phil Wickham',['This Is Amazing Grace',98,4],['House of the Lord',86,4]],['More worship','Matt Redman',['10,000 Reasons',72.5,4]],['More worship','Tim Hughes',['Happy Day',139,8]],
+ ['Feel good','Pharrell Williams',['Happy',160,8]],['Feel good','Justin Timberlake',["Can't Stop the Feeling!",113,5]],['Feel good','Journey',["Don't Stop Believin'",119,4]],['Feel good','Whitney Houston',['I Wanna Dance with Somebody',119,5]]];
+for(const[ch,artist,...list]of OWN)for(const[name,bpm,m]of list)
+  BUILT.push({name,artist,bpm,m,ch,bpb:FEEL[m].bpb,note:bpm+'\u00a0BPM',tab:partTab(m,PRACT),own:true});
 BUILT.forEach((b,i)=>b.id=i);
 function buildSong(b){
   const s=parseTab(b.tab,b.bpm,b.bpb);s.name=b.name;s.built=true;s.own=b.own;s.tab=b.tab;s.bpm=b.bpm;s.bpb=b.bpb;
@@ -358,7 +371,7 @@ function alongTab(a){
 async function makeAlong(file,o){
   const a=await analyse(file,o.m,o.bpm),old=o.preset&&book.find(b=>b.preset===o.preset);
   const raw=stem(file.name).replace(/^\d+[\s._-]+/,''),t=raw.match(/^(.+?) - (.+)$/);
-  const x={id:old?.id||newId(),key:'',added:Date.now(),kind:'tab',data:alongTab(a),bpm:a.bpm,bpb:FEEL[a.m].bpb,shift:a.off,title:o.preset||(t?t[2]:raw),artist:o.preset?'Chris Tomlin':t?t[1]:'',chapter:o.chapter||'Play along',audio:[file],along:a};
+  const x={id:old?.id||newId(),key:'',added:Date.now(),kind:'tab',data:alongTab(a),bpm:a.bpm,bpb:FEEL[a.m].bpb,shift:a.off,title:o.preset||(t?t[2]:raw),artist:o.preset?o.artist:t?t[1]:'',chapter:o.chapter||'Play along',audio:[file],along:a};
   if(o.preset)x.preset=o.preset;await put(x);navigator.storage?.persist?.().catch(()=>{});return x;
 }
 
@@ -427,12 +440,19 @@ function parseChart(txt){
 }
 
 /* ---------- sound ---------- */
-let ac,noise,out;
+let ac,noise,out,hush;
+function loud(){ // iOS mutes page sound in silent mode unless the page asks for playback
+  try{if(navigator.audioSession){navigator.audioSession.type='playback';return}}catch{}
+  if(hush||!/iP(hone|ad|od)/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return;
+  const n=4000,b=new Uint8Array(44+n),d=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+  w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);b.fill(128,44);
+  hush=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));hush.loop=true;hush.play().catch(()=>{hush=null});
+}
 function audio(){
   if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ac=new A({latencyHint:'interactive'});
     out=ac.createDynamicsCompressor();out.connect(ac.destination);
     noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-  if(ac.state==='suspended')ac.resume();return ac;
+  if(ac.state!=='running')ac.resume().catch(()=>{});loud();return ac;
 }
 function env(v,at,d){const g=ac.createGain();g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.0008,at+d);g.connect(out);return g}
 function tone(type,f0,f1,at,d,v,slide=.08){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,at);o.frequency.exponentialRampToValueAtTime(f1,at+slide);o.connect(env(v,at,d));o.start(at);o.stop(at+d)}
@@ -694,6 +714,9 @@ function pads(){
 }
 $('map').onclick=e=>{const b=e.target.closest('[data-learn]');if(b){const i=+b.dataset.learn;learn=learn===i?null:i;pads();$('ln'+i).focus()}};
 $('map').onchange=e=>{if(e.target.dataset.on){S.on[+e.target.dataset.on]=e.target.checked;save()}};
+$('test').onclick=async()=>{const m=$('testMsg');if(!audio()){m.textContent='This browser cannot make sound.';return}
+  await new Promise(q=>setTimeout(q,250));if(ac.state!=='running'){m.textContent='The browser is holding the sound back. Tap Test sound once more.';return}
+  newBack();[60,64,67,72].forEach((n,i)=>pitch(n,ac.currentTime+.05+i*.22,.3,1));drum(7,ac.currentTime+.05);drum(2,ac.currentTime+.49);m.textContent='You should hear four notes and two drum hits. If not, turn up the volume, switch off silent mode and check whether sound is going to a Bluetooth device.'};
 $('resetMap').onclick=()=>{S.map={...GM};learn=null;save();pads()};
 
 /* ---------- panels ---------- */
@@ -719,8 +742,8 @@ const closed=new Set(store.get('closed',[]));let editing=null,sure=false;
 function list(){
   const f=$('find').value.trim().toLowerCase(),by={};$('find').hidden=book.length<6;
   for(const x of book)if(!f||(x.title+' '+x.artist+' '+x.chapter).toLowerCase().includes(f))(by[x.chapter]=by[x.chapter]||[]).push(x);
-  const left=f?[]:BUILT.filter(b=>!book.some(x=>x.preset===b.name)),pre=c=>left.filter(b=>b.ch===c).map(b=>`<div class="song"><button data-i="${b.id}" aria-pressed="${!!song?.built&&song.name===b.name}"><span>${esc(b.name)}</span><small>${b.note}</small></button>${b.own?`<button data-own="${b.id}" aria-label="Add audio for ${esc(b.name)}">Add audio</button>`:''}</div>`).join('');
-  const fixed=['Chris Tomlin','Hymns','Christmas','Practice grooves'],intro={'Chris Tomlin':'<p>Each one opens a simplified practice part at the real tempo, without the music. Press Add audio, choose your own copy of the song (MP3, M4A or WAV), and a drum part is fitted to it.</p>'};
+  const left=f?[]:BUILT.filter(b=>!book.some(x=>x.preset===b.name)),pre=c=>left.filter(b=>b.ch===c).map(b=>`<div class="song"><button data-i="${b.id}" aria-pressed="${!!song?.built&&song.name===b.name}"><span>${esc(b.name)}${b.artist&&b.ch!=='Chris Tomlin'?`<em>${esc(b.artist)}</em>`:''}</span><small>${b.note}</small></button>${b.own?`<button data-own="${b.id}" aria-label="Add audio for ${esc(b.name)}">Add audio</button>`:''}</div>`).join('');
+  const fixed=['Chris Tomlin','More worship','Feel good','Hymns','Christmas','Practice grooves'],intro={'Chris Tomlin':'<p>Each one opens a simplified practice part at the real tempo, without the music. Press Add audio, choose your own copy of the song (MP3, M4A or WAV), and a drum part is fitted to it.</p>','More worship':'<p>These work the same way. Press Add audio to play with the real song.</p>','Feel good':'<p>Songs with an Add audio button need your own copy of the recording. The others have music built in.</p>'};
   const ch=(name,n,body)=>`<details data-ch="${esc(name)}" ${f||!closed.has(name)?'open':''}><summary>${esc(name)} <small>${n}</small></summary><div class="list">${body}</div></details>`;
   const rowsOf=c=>((by[c]||[]).sort((a,b)=>cols(a.title,b.title)).map(x=>{
     const e=editing===x.id;
@@ -819,7 +842,7 @@ async function along(e,o,say1){
 }
 $('anyBtn').onclick=()=>$('anyFile').click();
 $('anyFile').onchange=e=>along(e,{m:+$('anyM').value,bpm:+$('anyBpm').value||0},(t,bad)=>{$('anyMsg').className=bad?'err':'';$('anyMsg').textContent=t});
-$('ownFile').onchange=e=>{const b=ownFor;if(b)along(e,{m:b.m,bpm:b.bpm,preset:b.name,chapter:b.ch},(t,bad)=>{note(t,bad);$('songs').scrollTop=0})};
+$('ownFile').onchange=e=>{const b=ownFor;if(b)along(e,{m:b.m,bpm:b.bpm,preset:b.name,artist:b.artist,chapter:b.ch},(t,bad)=>{note(t,bad);$('songs').scrollTop=0})};
 $('file').onchange=e=>take(e,false);$('dir').onchange=e=>take(e,true);
 $('shift').onchange=e=>{const x=book.find(b=>b.id===song.id);song.shift=+e.target.value||0;if(x){x.shift=song.shift;put(x)}};
 function readTab(){
