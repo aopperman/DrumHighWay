@@ -72,15 +72,25 @@ main{display:flex;flex-direction:column}
 #paper p{margin:2px 0;text-align:center;font-size:14px;color:#5f5354}
 #paper svg{display:block;width:100%;height:auto;overflow:visible}
 #paper .row{display:block;position:relative}
-.keyrow{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px;margin:8px 0 4px;font-size:14px}.keyrow span{display:inline-flex;align-items:center;gap:4px}.keyrow svg{width:30px!important;height:48px!important}
-#paper .tools{display:flex;justify-content:center;gap:8px;margin:8px 0}#paper .tools button{background:#fff;color:#1d1718;border-color:#b9a9a7;min-height:40px}
-#paper g.n{fill:#1d1718;stroke:#1d1718}#paper g.ok{fill:#12813f;stroke:#12813f}#paper g.no{fill:#d32a2a;stroke:#d32a2a}
+#key{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #d9cfcb;padding:3px 6px 4px;color:#1d1718}
+#key svg{display:block;margin:0 auto;width:100%;max-width:620px;height:auto;overflow:visible}
+#key text{font:600 14px Barlow,system-ui,sans-serif;text-anchor:middle;stroke:none}
+#key .k rect{fill:transparent;stroke:none}#key .k.lit rect{fill:#ffe7b0}
+.mr{display:none}
+#paper .row{scroll-margin-top:150px}
+#paper.col g.ok{opacity:.32}#paper.col g.no .mr{display:inline}
+#how .in svg{display:block;width:100%;max-width:420px;height:auto}
+#how .card{background:#fffdf7;color:#1d1718;border-radius:12px;padding:10px 12px;display:grid;gap:4px}
+#how .card p{color:#1d1718;font-size:16px}
+#how .dr{display:grid;grid-template-columns:54px minmax(0,1fr);gap:2px 12px;align-items:center}#how .dr svg{width:54px;height:62px}
+#paper .tools{display:flex;justify-content:center;gap:8px;margin:8px 0}#paper .tools label{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px}#paper .tools{flex-wrap:wrap;column-gap:18px}#paper .tools input{accent-color:#a3243c}#paper .tools button{background:#fff;color:#1d1718;border-color:#b9a9a7;min-height:40px}
+#paper g.n{fill:#1d1718;stroke:#1d1718}#paper:not(.col) g.ok{fill:#12813f;stroke:#12813f}#paper:not(.col) g.no{fill:#d32a2a;stroke:#d32a2a}
 #paper .hot{fill:#ffe7b0}#paper .hit{fill:transparent;cursor:pointer}
 #sheetBtn[aria-pressed=true]{background:var(--cream);color:#3a0712;border-color:var(--cream)}
-@media print{html,body{height:auto;overflow:visible;background:#fff;display:block}header,#strip,#stage,dialog,.tools{display:none!important}main,#sheet{display:block!important;overflow:visible;height:auto}#paper{padding:0;max-width:none}#paper .row{break-inside:avoid}#paper .hot,#paper .ph,#paper .tip{display:none}@page{margin:14mm 12mm}#paper g.n{fill:#000;stroke:#000}}
+@media print{html,body{height:auto;overflow:visible;background:#fff;display:block}header,#strip,#stage,dialog,.tools{display:none!important}main,#sheet{display:block!important;overflow:visible;height:auto}#paper{padding:0;max-width:none}#paper .row{break-inside:avoid}#paper .hot,#paper .ph,#paper .tip{display:none}@page{margin:14mm 12mm}#paper g.ok{opacity:1!important}#paper .mr{display:none!important}#key{position:static;border:0}#key .k rect{fill:none!important}}
 </style>
 <main>
-  <div id="sheet" hidden><div id="paper"></div></div>
+  <div id="sheet" hidden><div id="key"></div><div id="paper"></div></div>
   <div id="stage">
   <canvas id="cv" aria-label="Note highway. Tap the drums to play."></canvas>
   <div id="bar"></div>
@@ -201,6 +211,12 @@ input[type=text],input[type=search]{width:100%;min-height:44px;border-radius:10p
   </section>
 </div></dialog>
 
+<dialog id="how"><div class="top"><h2>Reading drum music</h2><button data-close>Close</button></div><div class="in">
+  <section><h3>Which drum to hit</h3><p>Each drum has its own line or space. Round notes are drums and crosses are cymbals.</p><div class="card" id="howDrums"></div></section>
+  <section><h3>When to hit it</h3><p>Read from left to right. Count the words under the notes out loud and keep them even.</p><div id="howTime" style="display:grid;gap:10px"></div></section>
+  <section><h3>Signs</h3><div class="card" id="howSigns"></div></section>
+</div></dialog>
+
 <dialog id="done"><div class="top"><h2 id="dTitle">Result</h2><button data-close>Close</button></div><div class="in">
   <section><div class="big" id="dAcc"></div><p id="dSum"></p></section>
   <section class="res" id="dRows"></section>
@@ -219,7 +235,7 @@ const KICK=7,KEYS='asdfjkl';
 const GM={35:7,36:7,37:2,38:2,39:2,40:2,42:0,46:0,22:0,23:0,26:0,48:3,50:3,45:4,47:4,43:6,41:6,58:6,49:1,55:1,57:1,52:1,51:5,59:5,53:5};
 const LAB={HH:0,H:0,HO:0,CC:1,C:1,CR:1,C1:1,C2:1,SN:2,S:2,SD:2,T1:3,HT:3,T:3,TT:3,T2:4,MT:4,LT:4,RD:5,R:5,RC:5,RB:5,FT:6,F:6,T3:6,BD:7,B:7,K:7,KD:7,BA:7};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('dh-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('dh-'+k,JSON.stringify(v))}catch{}}};
-const S=Object.assign({map:{...GM},on:Array(8).fill(true),lat:0,click:true,guide:false,back:true,words:true,level:'full',sheet:false,kit:false,left:false,look:2.2,speed:100},store.get('set',{}));
+const S=Object.assign({map:{...GM},on:Array(8).fill(true),lat:0,click:true,guide:false,back:true,words:true,level:'full',sheet:false,colour:true,pin:true,kit:false,left:false,look:2.2,speed:100},store.get('set',{}));
 S.map={...GM,...S.map};
 const save=()=>store.set('set',S);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -708,6 +724,9 @@ $('tapBtn').onclick=()=>{if(!timing||!playing||now()<start)return;timing.times.p
 /* ---------- sheet music: drum notation written from the current part ---------- */
 const POS=[-1,-2,3,1,2,0,5,7],SP=9;
 let rowsAt=[],barAt=[],curRow=-1,curBar=-1,sheetFor=null;
+const INK=['#a87a00','#d35f00','#d1242f','#0a7fb8','#3350cf','#178242','#8638cc','#1d1718'];
+const wide=t=>{g.save();g.font='500 14px Barlow,system-ui,sans-serif';const w=g.measureText(t).width;g.restore();return w};
+document.fonts?.ready.then(()=>{sheetFor=null}).catch(()=>{});
 const NN=v=>+v.toFixed(1);
 function head(l,x,y,o={}){ // note head
   const k=o.soft?.78:1;let h='';
@@ -760,7 +779,7 @@ function engrave(width){
     const row=M.slice(a,a+per),ri=rowsAt.length;let g='',sigW=0;
     const sig=row[0].sig.join('/');if(a===0||sig!==old)sigW=24;
     const x0=lead+sigW,full=row.length===per||a===0,bw=(avail-x0-2)/(full?row.length:per),xe=x0+bw*row.length;
-    let bg='',tx='';
+    let bg='',tx='',lx=0;
     for(let i=0;i<5;i++)g+=`<path d="M1 ${Y0+i*SP}H${NN(xe)}" stroke="#8b7f7d" stroke-width="1"/>`;
     g+=`<rect x="9" y="${Y0+SP}" width="3.6" height="${2*SP}"/><rect x="15.5" y="${Y0+SP}" width="3.6" height="${2*SP}"/><text x="1" y="${Y0-8}" font-size="12" fill="#6d6160">${a+1}</text>`;
     row.forEach((m,j)=>{
@@ -769,7 +788,7 @@ function engrave(width){
       bg+=`<rect class="bg" data-b="${bi}" x="${NN(xb)}" y="${Y0-8}" width="${NN(bw)}" height="${4*SP+16}" fill="transparent"/>`;
       g+=`<path d="M${NN(xb+bw)} ${Y0}V${hy}" stroke="#1d1718" stroke-width="${bi===M.length-1?3:1.2}"/>`;
       for(const c of cue)if(c.t>=m.t-.12&&c.t<m.e-.12){const w=lineText(c);tx+=`<text x="${NN(fx(Math.max(0,(c.t-m.t)/(m.e-m.t))))}" y="14" font-size="14" font-weight="600" fill="#a3243c">${esc(w.length>26?w.slice(0,25)+'…':w)}</text>`}
-      for(const q of m.sy)tx+=`<text x="${NN(fx((q.t-m.t)/(m.e-m.t)))}" y="${hy+32}" font-size="14" text-anchor="middle">${esc(q.x)}${q.end?'':'-'}</text>`;
+      for(const q of m.sy){const wd=wide(q.x+(q.end?'':'-'))+1,xx=Math.max(fx((q.t-m.t)/(m.e-m.t)),lx+wd/2+3);lx=xx+wd/2;tx+=`<text x="${NN(xx)}" y="${hy+32}" font-size="14" text-anchor="middle">${esc(q.x)}${q.end?'':'-'}</text>`}
       if(m.empty){g+=rest(1,xb+bw/2,ml);return}
       for(let z=0;z<m.g.length;z++){
         const G1=m.g[z],gx=q=>fx(G1.a+q/G1.div*G1.w);
@@ -778,7 +797,7 @@ function engrave(width){
         for(const it of G1.it){const x=gx(it.q);it.x=x;
           if(it.r){g+=rest(it.d,x+2,ml);continue}
           const hd=[...it.ch].sort((p,q)=>POS[p.e.l]-POS[q.e.l]),sx=x+5;let pv=null;
-          for(const c of hd){const p=POS[c.e.l],sh=pv!=null&&p-pv===1?10:0;pv=sh?null:p;g+=`<g class="n" data-i="${c.i}">${head(c.e.l,x+sh,Y0+p*SP/2,c.e)}</g>`}
+          for(const c of hd){const p=POS[c.e.l],sh=pv!=null&&p-pv===1?10:0;pv=sh?null:p;g+=`<g class="n" data-i="${c.i}"${S.colour?` style="fill:${INK[c.e.l]};stroke:${INK[c.e.l]}"`:''}><circle class="mr" cx="${NN(x+sh)}" cy="${NN(Y0+p*SP/2)}" r="9" fill="none" stroke="#d1242f" stroke-width="2"/>${head(c.e.l,x+sh,Y0+p*SP/2,c.e)}</g>`}
           if(String(it.d).endsWith('.'))g+=`<circle cx="${NN(x+11)}" cy="${NN(Y0+POS[hd[hd.length-1].e.l]*SP/2-(POS[hd[hd.length-1].e.l]%2?0:4))}" r="1.6"/>`;
           g+=`<path d="M${NN(sx)} ${NN(Y0+POS[hd[hd.length-1].e.l]*SP/2-1)}V${beam}" stroke="#1d1718" stroke-width="1.3"/>`;
           const f=parseInt(it.d)===16?2:parseInt(it.d)===8?1:0;if(f)cur.push({x:sx,f});else if(cur.length){cur=[];runs.push(cur)}
@@ -796,14 +815,36 @@ function engrave(width){
   }
   return h;
 }
+const ORDER=[1,0,5,3,4,2,6,7];
+function drawKey(){ // one staff with every drum on its own line or space, high to low
+  const w=46,y0=22,W1=w*8;
+  $('key').innerHTML=`<svg viewBox="0 0 ${W1} 82" role="img" aria-label="Key: ${ORDER.map(l=>LANES[l].n).join(', ')}, from the top of the staff to the bottom">`+ORDER.map((l,i)=>`<g class="k" data-l="${l}"><rect x="${i*w+1}" y="0" width="${w-2}" height="82" rx="6"/></g>`).join('')+[0,1,2,3,4].map(i=>`<path d="M4 ${y0+i*SP}H${W1-4}" stroke="#8b7f7d"/>`).join('')+ORDER.map((l,i)=>{const c=S.colour?INK[l]:'#1d1718',x=i*w+w/2;return`<g fill="${c}" stroke="${c}">${head(l,x,y0+POS[l]*SP/2)}<text x="${x}" y="76">${LANES[l].n}</text></g>`}).join('')+'</svg>';
+  $('key').style.position=S.pin?'':'static';$('paper').classList.toggle('col',S.colour);
+  keyEl=ORDER.map(l=>[l,$('key').querySelector(`.k[data-l="${l}"]`),false]);
+}
+let keyEl=[];
+function sample(tab,counts){ // engrave a one-bar example with the count under it
+  const keep=[song,rowsAt,barAt],f=parseTab(tab,100,4);f.clicks=f.beats;const n=counts.length;
+  f.lines=[{t:0,e:f.dur,y:counts.map((x,i)=>({t:f.dur*i/n,x,end:true}))}];song=f;const h=engrave(360);[song,rowsAt,barAt]=keep;return h.replace(/class="ph"/g,'class="px"').replace(/data-i="\d+"/g,'');
+}
+function openHow(){
+  if(playing)pause();
+  const pic=(l,o)=>`<svg viewBox="-20 -18 40 ${4*SP+32}">${[0,1,2,3,4].map(i=>`<path d="M-18 ${i*SP}h36" stroke="#8b7f7d"/>`).join('')}<g fill="${INK[l]}" stroke="${INK[l]}">${head(l,0,POS[l]*SP/2,o)}</g></svg>`,dr=(l,t,o)=>`<div class="dr">${pic(l,o)}<p><strong>${LANES[l].n}.</strong> ${t}</p></div>`;
+  $('howDrums').innerHTML=dr(1,'A cross with a line through it, above the staff.')+dr(0,'A cross just above the top line.')+dr(5,'A cross on the top line.')+dr(3,'A round note in the top space.')+dr(4,'A round note on the second line from the top.')+dr(2,'A round note in the space above the middle line.')+dr(6,'A round note in the space below the middle line.')+dr(7,'A round note in the bottom space. Play it with your foot.');
+  const c=(t,a,b)=>`<div class="card"><p>${t}</p>${sample(a,b)}</div>`;
+  $('howTime').innerHTML=c('<strong>Quarter notes</strong> have a plain stem. Play one on each beat.','HH|x---x---x---x---|',['1','2','3','4'])+c('<strong>Eighth notes</strong> are joined by one bar. Play two on each beat.','HH|x-x-x-x-x-x-x-x-|',['1','&','2','&','3','&','4','&'])+c('<strong>Sixteenth notes</strong> are joined by two bars. Play four on each beat.','SN|xxxxxxxxxxxxxxxx|',['1','e','&','a','2','e','&','a','3','e','&','a','4','e','&','a'])+c('<strong>A basic rock beat.</strong> Notes stacked on one stem are played together: the hi-hat keeps going, with the kick on 1 and 3 and the snare on 2 and 4.','HH|x-x-x-x-x-x-x-x-|\nSN|----x-------x---|\nBD|x-------x-------|',['1','&','2','&','3','&','4','&'])+c('<strong>Rests</strong> mean silence. Here you play on 1 and 3 and stay quiet on 2 and 4.','SN|x-------x-------|',['1','2','3','4']);
+  $('howSigns').innerHTML=`<div class="dr">${pic(2,{soft:1})}<p><strong>Brackets.</strong> Play it very softly.</p></div><div class="dr">${pic(0,{open:1})}<p><strong>Small circle.</strong> Open the hi-hat by lifting your foot.</p></div><p><strong>A small 3 above the notes.</strong> Fit three even notes into one beat.</p><p><strong>Numbers at the start, such as 4 over 4.</strong> The top number is how many beats are in each bar.</p>`;
+  $('how').showModal();
+}
 function drawSheet(width){
   if(!S.sheet||!song)return;const P=$('paper'),w=Math.round(width||P.clientWidth-28);if(w<200)return;
-  const used=[0,1,5,2,3,4,6,7].filter(l=>song.ev.some(e=>e.l===l)),key=l=>`<span><svg viewBox="-15 -16 30 ${4*SP+28}">${[0,1,2,3,4].map(i=>`<path d="M-13 ${i*SP}h26" stroke="#8b7f7d"/>`).join('')}<g fill="#1d1718" stroke="#1d1718">${head(l,0,POS[l]*SP/2)}</g></svg>${LANES[l].n}</span>`;
+  drawKey();
   const b=song.beats,m0=song.beats.length>1?60/((b[b.length-1].t-b[0].t)/(b.length-1)):0,kind=song.own||song.fitted?'A simplified part written for this player, not the published arrangement.':'';
-  P.innerHTML=`<h2></h2><p></p><div class="keyrow">${used.map(key).join('')}</div>${kind?`<p>${kind}</p>`:''}<div class="tools">${window.self===window.top&&window.print?'<button id="print">Print</button>':''}</div><p class="tip">Tap a bar to start from there.</p>${engrave(w)}`;
+  P.innerHTML=`<h2></h2><p></p>${kind?`<p>${kind}</p>`:''}<div class="tools"><button id="howBtn">How to read this</button>${window.self===window.top&&window.print?'<button id="print">Print</button>':''}</div><div class="tools"><label><input type="checkbox" id="oColour" ${S.colour?'checked':''}> Colour the notes</label><label><input type="checkbox" id="oPin" ${S.pin?'checked':''}> Keep the key in view</label></div><p class="tip">Tap a bar to start from there.</p>${engrave(w)}`;
   P.querySelector('h2').textContent=song.name;P.querySelector('p').textContent=[song.artist,LEVELS[S.level]+' level',(song.sway?'Dotted quarter':'Quarter')+' note = '+Math.round(m0*10)/10].filter(Boolean).join(', ');
   song.ev.forEach(e=>{e.el=null;e.jj=0});for(const n of P.querySelectorAll('[data-i]'))song.ev[+n.dataset.i].el=n;
   curRow=curBar=-1;sheetFor=song.ev;
+  $('howBtn').onclick=openHow;$('oColour').onchange=e=>{S.colour=e.target.checked;save();const y=$('sheet').scrollTop;drawSheet();$('sheet').scrollTop=y};$('oPin').onchange=e=>{S.pin=e.target.checked;save();drawKey()};
   const pb=$('print');if(pb)pb.onclick=()=>{if(playing)pause();drawSheet(700);setTimeout(()=>{window.print();setTimeout(()=>drawSheet(),300)},60)};
 }
 function sheetTick(t){
@@ -811,7 +852,8 @@ function sheetTick(t){
   const q=playing&&t<start?start:Math.max(0,t),b=Math.min(barAt.length-1,Math.max(0,bi)),B=barAt[b],P=$('paper');
   if(b!==curBar){P.querySelector('.bg.hot')?.classList.remove('hot');P.querySelector(`.bg[data-b="${b}"]`)?.classList.add('hot');curBar=b}
   if(B.ri!==curRow){for(const x of P.querySelectorAll('.ph'))x.setAttribute('visibility','hidden');curRow=B.ri;const R=P.querySelector(`.row[data-r="${B.ri}"]`);R.querySelector('.ph').setAttribute('visibility','visible');
-    if(playing||!fresher){const top=R.offsetTop-$('sheet').offsetTop-4;$('sheet').scrollTo({top,behavior:calm?'auto':'smooth'})}}
+    if(playing||!fresher){const top=R.offsetTop-$('sheet').offsetTop-4-(S.pin?$('key').offsetHeight:0);$('sheet').scrollTo({top,behavior:calm?'auto':'smooth'})}}
+  for(const k of keyEl){const o=flash[k[0]]>0;if(o!==k[2]){k[2]=o;k[1].classList.toggle('lit',o)}}
   const x=B.a+Math.max(0,Math.min(1,(q-B.t)/(B.e-B.t)))*B.w;P.querySelector(`.row[data-r="${B.ri}"] .ph`).setAttribute('transform',`translate(${x.toFixed(1)} 0)`);
   for(const e of song.ev){if(e.t>t+1&&!e.jj)break;const j=e.j===9?0:e.j;if(e.jj!==j&&e.el){e.el.setAttribute('class',j===1&&!auto?'n ok':j===2?'n no':'n');e.jj=j}}
 }
