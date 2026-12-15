@@ -44,7 +44,7 @@ header h1{margin-right:auto}#level{flex:none}@media(max-width:940px){header h1{p
 <style>
 #strip{background:#35070f;text-align:center;padding:6px 16px 7px;display:grid;gap:2px}
 #pos{display:flex;justify-content:center;align-items:center;gap:6px 14px;font-size:14px;color:var(--soft);min-height:20px;white-space:nowrap}
-#dots{display:inline-flex;gap:5px}#dots i{width:9px;height:9px;border-radius:50%;background:#7c2b3b}#dots i.on{background:var(--cream)}#dots i.one.on{background:#ffd23f}
+#dots{display:inline-flex;gap:5px}#dots i{width:9px;height:9px;border-radius:50%;background:#7c2b3b}#dots i.on{background:var(--cream)}#dots i.one.on{background:#ffd23f}#dots.num{gap:3px}#dots.num i{width:20px;height:20px;font:600 14px/20px Barlow,system-ui,sans-serif;color:#f3d5cc;background:#5c1726}#dots.num i.on{color:#3a0712;background:var(--cream)}#dots.num i.one.on{background:#ffd23f}@media(max-width:400px){#pos{gap:6px 10px}#dots.num{gap:2px}#dots.num i{width:18px;height:18px;line-height:18px;font-size:13px}}
 #l1,#l2{margin:0;white-space:nowrap;overflow:hidden}
 #l1{font-size:25px;font-weight:600;height:34px;line-height:34px}#l1 .s{color:#ffd23f}
 #l2{font-size:16px;color:var(--soft);height:23px;line-height:23px}
@@ -200,6 +200,7 @@ input[type=text],input[type=search]{width:100%;min-height:44px;border-radius:10p
   </section>
   <section><h3>Sound and view</h3>
     <div class="row"><button id="test">Test sound</button></div><p id="testMsg" role="status"></p>
+    <div class="row"><label>Beat count on the notes <select id="oCount"><option value="4">1 to 4 (1 &amp; 2 &amp;)</option><option value="8">1 to 8</option><option value="0">Off</option></select></label></div>
     <label class="chk"><input type="checkbox" id="oWords"> Show the words</label>
     <label class="chk"><input type="checkbox" id="oClick"> Metronome</label>
     <label class="chk"><input type="checkbox" id="oGuide"> Play the song's drum part for me to follow</label>
@@ -235,7 +236,7 @@ const KICK=7,KEYS='asdfjkl';
 const GM={35:7,36:7,37:2,38:2,39:2,40:2,42:0,46:0,22:0,23:0,26:0,48:3,50:3,45:4,47:4,43:6,41:6,58:6,49:1,55:1,57:1,52:1,51:5,59:5,53:5};
 const LAB={HH:0,H:0,HO:0,CC:1,C:1,CR:1,C1:1,C2:1,SN:2,S:2,SD:2,T1:3,HT:3,T:3,TT:3,T2:4,MT:4,LT:4,RD:5,R:5,RC:5,RB:5,FT:6,F:6,T3:6,BD:7,B:7,K:7,KD:7,BA:7};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('dh-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('dh-'+k,JSON.stringify(v))}catch{}}};
-const S=Object.assign({map:{...GM},on:Array(8).fill(true),lat:0,click:true,guide:false,back:true,words:true,level:'full',sheet:false,colour:true,pin:true,kit:false,left:false,look:2.2,speed:100},store.get('set',{}));
+const S=Object.assign({map:{...GM},on:Array(8).fill(true),lat:0,click:true,guide:false,back:true,words:true,level:'full',sheet:false,colour:true,pin:true,count:4,kit:false,left:false,look:2.2,speed:100},store.get('set',{}));
 S.map={...GM,...S.map};
 const save=()=>store.set('set',S);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -687,6 +688,26 @@ function end(){
 }
 const pct=()=>{const n=st.perfect+st.good+st.miss;return n?Math.round(100*(st.perfect+st.good)/n):0};
 
+/* ---------- counting: 1 e & a, or 1 to 8 ---------- */
+let countFor=null;
+function tagCounts(sg){
+  const B=sg.beats;countFor=sg.ev;if(!B.length)return;let c=0,k=0;const no=B.map(b=>c=b.d?1:c+1);
+  const len=i=>i+1<B.length?B[i+1].t-B[i].t:(sg.dur-B[i].t||.5);
+  for(const e of sg.ev){
+    while(k+1<B.length&&B[k+1].t<=e.t+.004)k++;let f=(e.t-B[k].t)/len(k),q=k;
+    if(f>.92){f=0;q=Math.min(B.length-1,k+1);if(q===k)f=.9}const n=no[q];
+    if(sg.sway){const z=Math.min(5,Math.round(f*6)),t=z%2?'&':String((n-1)*3+z/2+1);e.c4=e.c8=t;continue} // 6/8 counts six
+    const tri=Math.min(Math.abs(f-1/3),Math.abs(f-2/3))<.06,z=Math.min(3,Math.round(f*4));
+    e.c4=tri?(f<.5?'&':'a'):[String(n),'e','&','a'][z];
+    e.c8=tri?(f<.5?'&':'a'):z%2?'&':String((n-1)*2+z/2+1);
+  }
+}
+const countOf=e=>S.count===8?e.c8:S.count?e.c4:'';
+function countTimes(b){ // the numbered steps of one bar
+  const B=song.bars,e=B[b+1]??song.dur,n=song.clicks.filter(c=>c.t>=B[b]-.001&&c.t<e-.001);
+  return S.count===8&&!song.sway?n.flatMap((c,i)=>[c,{t:(c.t+(n[i+1]?.t??e))/2}]):n;
+}
+
 /* ---------- words and place in the song ---------- */
 let li=-2,si=-1,bi=-2,di=-1,nx=-1,timing=null;
 const LV=['Light','Steady','Full','Biggest'];
@@ -698,7 +719,7 @@ function place(t){
   if(b!==bi){bi=b;$('bar1').textContent=`Bar ${b+1} of ${B.length}`;
     let p=song.part?.(b)||'';if(song.lv){const L=song.lv;let k=b+1;while(k<L.length&&L[k]===L[b])k++;const nm=v=>v<0?'Rest':LV[v];p=nm(L[b])+(k<L.length-1&&k-b<=4?`, ${nm(L[k]).toLowerCase()} in ${k-b}`:'')}
     const lab=song.lines&&song.lines[li]?.lab;$('part').textContent=lab||p;
-    const n=song.clicks.filter(c=>c.t>=B[b]-.001&&c.t<(B[b+1]??song.dur)-.001);song.now=n;if($('dots').childElementCount!==n.length)$('dots').innerHTML=n.map((c,i)=>`<i${i?'':' class="one"'}></i>`).join('');di=-1}
+    const n=countTimes(b);song.now=n;$('dots').className=S.count?'num':'';$('dots').innerHTML=n.map((c,i)=>`<i${i?'':' class="one"'}>${S.count?i+1:''}</i>`).join('');di=-1}
   const n=song.now||[];let d=-1;if(playing&&t>=start-.01)for(let i=0;i<n.length;i++)if(n[i].t<=t+.01)d=i;
   if(d!==di){di=d;[...$('dots').children].forEach((e,i)=>e.classList.toggle('on',i===d))}
   if(timing){tapView();return}
@@ -773,7 +794,7 @@ function engrave(width){
   M.forEach(m=>m.sy=syl.filter(q=>q.t>=m.t-.001&&q.t<m.e-.001));
   const need=Math.max(90,...M.map(m=>Math.max(m.n*17+34,m.sy.reduce((z,q)=>z+q.x.length*7+9,0)+22))),lead=34,avail=width;
   const per=Math.max(1,Math.min(width>900?5:4,Math.floor((avail-lead-22)/need)));
-  const cue=song.cues?song.lines:[],Y0=cue.length?62:50,ml=Y0+2*SP,hy=Y0+4*SP,H0=hy+(syl.length?42:24),beam=Y0-31;
+  const cue=song.cues?song.lines:[],Y0=cue.length?62:50,ml=Y0+2*SP,hy=Y0+4*SP,cd=S.count?18:0,H0=hy+(syl.length?42:24)+cd,beam=Y0-31;
   rowsAt=[];barAt=[];let h='',old='';
   for(let a=0;a<M.length;a+=per){
     const row=M.slice(a,a+per),ri=rowsAt.length;let g='',sigW=0;
@@ -788,7 +809,7 @@ function engrave(width){
       bg+=`<rect class="bg" data-b="${bi}" x="${NN(xb)}" y="${Y0-8}" width="${NN(bw)}" height="${4*SP+16}" fill="transparent"/>`;
       g+=`<path d="M${NN(xb+bw)} ${Y0}V${hy}" stroke="#1d1718" stroke-width="${bi===M.length-1?3:1.2}"/>`;
       for(const c of cue)if(c.t>=m.t-.12&&c.t<m.e-.12){const w=lineText(c);tx+=`<text x="${NN(fx(Math.max(0,(c.t-m.t)/(m.e-m.t))))}" y="14" font-size="14" font-weight="600" fill="#a3243c">${esc(w.length>26?w.slice(0,25)+'…':w)}</text>`}
-      for(const q of m.sy){const wd=wide(q.x+(q.end?'':'-'))+1,xx=Math.max(fx((q.t-m.t)/(m.e-m.t)),lx+wd/2+3);lx=xx+wd/2;tx+=`<text x="${NN(xx)}" y="${hy+32}" font-size="14" text-anchor="middle">${esc(q.x)}${q.end?'':'-'}</text>`}
+      for(const q of m.sy){const wd=wide(q.x+(q.end?'':'-'))+1,xx=Math.max(fx((q.t-m.t)/(m.e-m.t)),lx+wd/2+3);lx=xx+wd/2;tx+=`<text x="${NN(xx)}" y="${hy+32+cd}" font-size="14" text-anchor="middle">${esc(q.x)}${q.end?'':'-'}</text>`}
       if(m.empty){g+=rest(1,xb+bw/2,ml);return}
       for(let z=0;z<m.g.length;z++){
         const G1=m.g[z],gx=q=>fx(G1.a+q/G1.div*G1.w);
@@ -798,6 +819,7 @@ function engrave(width){
           if(it.r){g+=rest(it.d,x+2,ml);continue}
           const hd=[...it.ch].sort((p,q)=>POS[p.e.l]-POS[q.e.l]),sx=x+5;let pv=null;
           for(const c of hd){const p=POS[c.e.l],sh=pv!=null&&p-pv===1?10:0;pv=sh?null:p;g+=`<g class="n" data-i="${c.i}"${S.colour?` style="fill:${INK[c.e.l]};stroke:${INK[c.e.l]}"`:''}><circle class="mr" cx="${NN(x+sh)}" cy="${NN(Y0+p*SP/2)}" r="9" fill="none" stroke="#d1242f" stroke-width="2"/>${head(c.e.l,x+sh,Y0+p*SP/2,c.e)}</g>`}
+          if(cd)tx+=`<text class="ct" x="${NN(x)}" y="${hy+21}" font-size="13" font-weight="600" fill="#6d4a4f" text-anchor="middle">${esc(countOf(it.ch[0].e))}</text>`;
           if(String(it.d).endsWith('.'))g+=`<circle cx="${NN(x+11)}" cy="${NN(Y0+POS[hd[hd.length-1].e.l]*SP/2-(POS[hd[hd.length-1].e.l]%2?0:4))}" r="1.6"/>`;
           g+=`<path d="M${NN(sx)} ${NN(Y0+POS[hd[hd.length-1].e.l]*SP/2-1)}V${beam}" stroke="#1d1718" stroke-width="1.3"/>`;
           const f=parseInt(it.d)===16?2:parseInt(it.d)===8?1:0;if(f)cur.push({x:sx,f});else if(cur.length){cur=[];runs.push(cur)}
@@ -824,8 +846,8 @@ function drawKey(){ // one staff with every drum on its own line or space, high 
 }
 let keyEl=[];
 function sample(tab,counts){ // engrave a one-bar example with the count under it
-  const keep=[song,rowsAt,barAt],f=parseTab(tab,100,4);f.clicks=f.beats;const n=counts.length;
-  f.lines=[{t:0,e:f.dur,y:counts.map((x,i)=>({t:f.dur*i/n,x,end:true}))}];song=f;const h=engrave(360);[song,rowsAt,barAt]=keep;return h.replace(/class="ph"/g,'class="px"').replace(/data-i="\d+"/g,'');
+  const keep=[song,rowsAt,barAt,S.count],f=parseTab(tab,100,4);S.count=0;f.clicks=f.beats;const n=counts.length;
+  f.lines=[{t:0,e:f.dur,y:counts.map((x,i)=>({t:f.dur*i/n,x,end:true}))}];song=f;const h=engrave(360);[song,rowsAt,barAt,S.count]=keep;return h.replace(/class="ph"/g,'class="px"').replace(/data-i="\d+"/g,'');
 }
 function openHow(){
   if(playing)pause();
@@ -837,7 +859,7 @@ function openHow(){
   $('how').showModal();
 }
 function drawSheet(width){
-  if(!S.sheet||!song)return;const P=$('paper'),w=Math.round(width||P.clientWidth-28);if(w<200)return;
+  if(!S.sheet||!song)return;if(countFor!==song.ev)tagCounts(song);const P=$('paper'),w=Math.round(width||P.clientWidth-28);if(w<200)return;
   drawKey();
   const b=song.beats,m0=song.beats.length>1?60/((b[b.length-1].t-b[0].t)/(b.length-1)):0,kind=song.own||song.fitted?'A simplified part written for this player, not the published arrangement.':'';
   P.innerHTML=`<h2></h2><p></p>${kind?`<p>${kind}</p>`:''}<div class="tools"><button id="howBtn">How to read this</button>${window.self===window.top&&window.print?'<button id="print">Print</button>':''}</div><div class="tools"><label><input type="checkbox" id="oColour" ${S.colour?'checked':''}> Colour the notes</label><label><input type="checkbox" id="oPin" ${S.pin?'checked':''}> Keep the key in view</label></div><p class="tip">Tap a bar to start from there.</p>${engrave(w)}`;
@@ -919,26 +941,30 @@ function kitPads(t){
 }
 const LEAD=.5;
 const ell=(x,y,a,b)=>{g.beginPath();g.ellipse(x,y,a,b,0,0,7)};
+const digits=(t,x,y,px,c)=>{if(px<6.5)return;g.font=`700 ${px.toFixed(1)}px Barlow,system-ui,sans-serif`;g.fillStyle=c;g.fillText(t,x,y+px*.35)};
 function puck(l,x,y,w,e){
-  const L=LANES[l],r=w*(e.soft?.31:.42);
+  const L=LANES[l],r=w*(e.soft?.31:.42),ct=countOf(e);
   if(L.cym){
     ell(x,y+r*.16,r*1.08,r*.36);g.fillStyle='rgba(0,0,0,.45)';g.fill();
     ell(x,y,r*1.08,r*.34);g.fillStyle=L.c;g.fill();
     g.lineWidth=Math.max(.6,r*.035);g.strokeStyle='rgba(60,10,0,.35)';ell(x,y,r*.8,r*.25);g.stroke();ell(x,y,r*.55,r*.17);g.stroke();
-    if(e.open){ell(x,y,r*.5,r*.16);g.fillStyle='#19060b';g.fill()}
+    if(ct){if(e.open){g.lineWidth=Math.max(1.5,r*.1);g.strokeStyle='#19060b';ell(x,y,r*.92,r*.28);g.stroke()}digits(ct,x,y,r*.88,'#1c0408')}
+    else if(e.open){ell(x,y,r*.5,r*.16);g.fillStyle='#19060b';g.fill()}
     else{ell(x,y-r*.07,r*.27,r*.15);g.fillStyle='#fff8e8';g.fill()}
   }else{
     const h=r*.42;ell(x,y+h*.45,r,r*.36);g.fillStyle='rgba(0,0,0,.45)';g.fill();
     g.fillStyle=L.c;g.beginPath();g.ellipse(x,y,r,r*.34,0,0,Math.PI);g.lineTo(x-r,y-h);g.ellipse(x,y-h,r,r*.34,0,Math.PI,0,true);g.closePath();g.fill();
     g.fillStyle='rgba(30,0,10,.32)';g.beginPath();g.ellipse(x,y,r,r*.34,0,0,Math.PI/2);g.lineTo(x,y-h);g.lineTo(x+r,y-h);g.closePath();g.fill();
-    ell(x,y-h,r,r*.34);g.fillStyle='#fff8ee';g.fill();g.lineWidth=Math.max(1,r*.12);g.strokeStyle=L.c;g.stroke();
+    ell(x,y-h,r,r*.34);g.fillStyle='#fff8ee';g.fill();g.lineWidth=Math.max(1,r*.12);g.strokeStyle=L.c;g.stroke();if(ct)digits(ct,x,y-h,r*.84,'#1c0408');
   }
 }
-function kickBar(z,al=1){
+function kickBar(z,al=1,ct=''){
   const a=pt(-G.w/2+4,z),b=pt(G.w/2-4,z),h=13*a.p*Math.max(.8,G.w/520);g.globalAlpha=al;
   g.fillStyle='rgba(0,0,0,.45)';g.fillRect(a.x,a.y+h*.4,b.x-a.x,h*.5);
   g.fillStyle='#ff5a36';g.beginPath();g.roundRect?g.roundRect(a.x,a.y-h/2,b.x-a.x,h,h/2):g.rect(a.x,a.y-h/2,b.x-a.x,h);g.fill();
-  g.fillStyle='#ffd9b8';g.fillRect(a.x+h,a.y-h*.32,b.x-a.x-2*h,h*.24);g.globalAlpha=1;
+  g.fillStyle='#ffd9b8';g.fillRect(a.x+h,a.y-h*.32,b.x-a.x-2*h,h*.24);
+  if(ct){const q=Math.max(h*.85,G.lw*a.p*.24);ell(G.cx,a.y,q*1.25,q);g.fillStyle='#ff5a36';g.fill();g.lineWidth=Math.max(1,q*.14);g.strokeStyle='#ffe9c9';g.stroke();digits(ct,G.cx,a.y,q*1.45,'#1c0408')}
+  g.globalAlpha=1;
 }
 const past=z=>z<0?Math.max(0,1+z/.07):1;
 function draw(t){
@@ -957,7 +983,7 @@ function road(t,zof){
     g.lineWidth=4;g.strokeStyle='#d8c6c0';g.stroke();ell(p.x,p.y,r*.84,r*.3);g.lineWidth=2.5;g.strokeStyle=L.c;g.stroke();g.globalAlpha=1}
   // notes, far to near
   const vis=[];for(const e of song.ev){const z=zof(e.t);if(z>1)break;if(z<-.07||e.j===1||e.j===9&&playing)continue;vis.push(e)}
-  for(let i=vis.length-1;i>=0;i--){const e=vis[i],z=zof(e.t);if(e.l===KICK)kickBar(Math.max(ZB,z),(S.on[7]?1:.2)*(e.j===2?.3:1)*past(z))}
+  for(let i=vis.length-1;i>=0;i--){const e=vis[i],z=zof(e.t);if(e.l===KICK)kickBar(Math.max(ZB,z),(S.on[7]?1:.2)*(e.j===2?.3:1)*past(z),countOf(e))}
   for(let i=vis.length-1;i>=0;i--){const e=vis[i];if(e.l===KICK)continue;const z=zof(e.t),p=pt(ux(e.l),Math.max(ZB,z));g.globalAlpha=(S.on[e.l]?1:.2)*(e.j===2?.3:1)*Math.min(1,(1-z)*6)*past(z);puck(e.l,p.x,p.y,G.lw*p.p,e);g.globalAlpha=1}
   // bursts
   for(const f of fx){const k=1-f.a;if(f.l===KICK)continue;const p=pt(ux(f.l),0),r=G.lw*(.45+k*(calm?0:.5));g.globalAlpha=f.a;g.strokeStyle='#fff8ee';g.lineWidth=5*f.a+1;ell(p.x,p.y,r,r*.4);g.stroke();
@@ -994,7 +1020,7 @@ function frame(){
   const p=perf(),dt=Math.min(.1,p-prev);prev=p;sync();
   try{if(playing)tick(now())}catch(e){pause();say('Something went wrong: '+e.message)}
   for(let i=0;i<8;i++)flash[i]=Math.max(0,flash[i]-dt*6);fx=fx.filter(f=>(f.a-=dt*3.2)>0);if(judge)judge.a-=dt*2;
-  place(now());sheetTick(now());draw(now());requestAnimationFrame(frame);
+  if(countFor!==song.ev)tagCounts(song);place(now());sheetTick(now());draw(now());requestAnimationFrame(frame);
 }
 
 /* ---------- input ---------- */
@@ -1214,7 +1240,7 @@ $('backup').onclick=()=>{
 };
 $('lat').onchange=e=>{S.lat=+e.target.value||0;save()};$('look').oninput=e=>{S.look=+e.target.value;save()};
 for(const[id,k]of[['oWords','words'],['oClick','click'],['oGuide','guide'],['oBack','back'],['oKit','kit'],['oLeft','left']]){$(id).checked=S[k];$(id).onchange=e=>{S[k]=e.target.checked;save();if(k==='left')size();if(k==='words')stripReset()}}
-$('lat').value=S.lat;$('look').value=S.look;
+$('oCount').value=S.count;$('oCount').onchange=e=>{S.count=+e.target.value;save();bi=-2;sheetFor=null};$('lat').value=S.lat;$('look').value=S.look;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){pause();say('Paused. Enter or Play to carry on.')}});
 const ro=new ResizeObserver(size);ro.observe(cv);
 const mine=store.get('tab',null),cur=store.get('cur',mine?{tab:1}:{});
