@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Drum highway</title>
-<meta name="claude:search" content="A Guitar Hero style rhythm game for an electronic drum kit. Coloured drums and cymbals roll down a highway in seven lanes with a kick bar, and hits are scored for timing from a MIDI kit, a keyboard or touch. Built-in hymns, carols and worship practice parts sit in a song book, which can fit a drum part to your own recording and keeps MIDI files, charts, tabs and audio, with slow speed and looping. The hit area is drawn as an eight-piece electronic kit seen from the drum stool. Deep red look.">
+<meta name="claude:search" content="A Guitar Hero style rhythm game for an electronic drum kit. Coloured drums and cymbals roll down a highway in seven lanes with a kick bar, and hits are scored for timing from a MIDI kit, a keyboard or touch. Four difficulty levels thin out or add notes. Built-in hymns and practice parts sit in a song book, which can fit a drum part to your own recording and keeps MIDI files, charts, tabs and audio, with slow speed and looping. The hit area is drawn as an eight-piece electronic kit seen from the drum stool. Deep red look.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Bungee&display=swap">
 <style>
@@ -24,21 +24,33 @@ input[type=checkbox]{accent-color:var(--cream);width:22px;height:22px;margin:0;f
 
 <style>
 header{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 16px;background:var(--deep)}
-header h1{margin-right:auto}
+header h1{margin-right:auto}#level{flex:none}@media(max-width:940px){header h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
 #songBtn{flex:1 1 150px;max-width:300px;display:flex;align-items:center;gap:10px;text-align:left;background:var(--cream);color:#3a0712;border-color:var(--cream)}#songBtn:hover{background:#fff}#songBtn b{font-weight:600;flex:none}#songBtn::after{content:"";margin-left:auto;border:6px solid transparent;border-top:8px solid #3a0712;transform:translateY(4px);flex:none}#songName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;font-size:15px}
 .speed{display:flex;align-items:center;gap:8px;flex:1 1 150px;max-width:360px}
 .speed input{flex:1 1 60px;width:60px}.speed output{flex:none;width:3em;text-align:right;font-weight:600}
-@media(max-width:560px){header h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}header{padding:8px 16px;gap:6px 8px}header button{padding:0 11px}.speed{flex:1 0 100%}#songBtn{flex:1 0 100%;max-width:none}.speed{max-width:none}#play,#watch,#kitBtn{flex:1 1 90px}}
+@media(max-width:560px){header h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}header{padding:8px 16px;gap:6px 8px}header button{padding:0 11px}.speed{flex:1 1 180px}#songBtn{flex:1 0 100%;max-width:none}.speed{max-width:none}#play,#watch,#kitBtn{flex:1 1 90px}}
 </style>
 <header>
   <h1>Drum highway</h1>
   <button id="songBtn"><b>Songs</b><span id="songName">Song</span></button>
   <label class="speed">Speed <input id="speed" type="range" min="40" max="120" step="5" value="100"><output id="speedOut">100%</output></label>
+  <select id="level" aria-label="Difficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="full">Full</option><option value="expert">Expert</option></select>
   <button id="play" class="go">Play</button>
   <button id="watch">Watch</button>
   <button id="kitBtn">Kit</button>
 </header>
 
+<style>
+#strip{background:#35070f;text-align:center;padding:6px 16px 7px;display:grid;gap:2px}
+#pos{display:flex;justify-content:center;align-items:center;gap:6px 14px;font-size:14px;color:var(--soft);min-height:20px;white-space:nowrap}
+#dots{display:inline-flex;gap:5px}#dots i{width:9px;height:9px;border-radius:50%;background:#7c2b3b}#dots i.on{background:var(--cream)}#dots i.one.on{background:#ffd23f}
+#l1,#l2{margin:0;white-space:nowrap;overflow:hidden}
+#l1{font-size:25px;font-weight:600;height:34px;line-height:34px}#l1 .s{color:#ffd23f}
+#l2{font-size:16px;color:var(--soft);height:23px;line-height:23px}
+#strip.none #l1,#strip.none #l2{display:none}
+#tapBtn{justify-self:center;min-width:min(100%,340px);min-height:60px;margin-top:4px;touch-action:manipulation}
+</style>
+<div id="strip" class="none"><div id="pos"><span id="dots"></span><span id="bar1"></span><span id="part"></span></div><p id="l1"></p><p id="l2"></p><button id="tapBtn" class="go" hidden>Tap as this line starts</button></div>
 <style>
 main{flex:1;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
@@ -96,8 +108,9 @@ textarea{width:100%;min-height:170px;background:#17030a;border:1px solid var(--l
 .song{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
 .song>button:first-child:last-child{grid-column:1/-1}
 .song em{display:block;font-style:normal;font-weight:500;font-size:14px;opacity:.8}
-.song span{overflow-wrap:anywhere}
+.song span{overflow-wrap:anywhere}.song small{flex:none;max-width:46%}@media(max-width:560px){.song button{padding-inline:11px}.list .song button{gap:8px}}
 .edit{grid-column:1/-1;display:grid;gap:10px;background:#3b0a17;border-radius:10px;padding:12px}
+.ly{display:grid;gap:4px;font-size:14px;color:var(--soft)}.ly textarea{min-height:130px;font:16px/1.45 Barlow,system-ui,sans-serif;color:var(--ink);white-space:pre-wrap}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .fields label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
 input[type=text],input[type=search]{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#17030a;padding:0 12px;font-size:16px;color:var(--ink)}
@@ -105,7 +118,7 @@ input[type=text],input[type=search]{width:100%;min-height:44px;border-radius:10p
 </style>
 <dialog id="songs"><div class="top"><h2>Song book</h2><button data-close>Close</button></div><div class="in">
   <section>
-    <input id="find" type="search" placeholder="Search your songs" aria-label="Search your songs" hidden>
+    <input id="find" type="search" placeholder="Search songs" aria-label="Search songs">
     <p id="bookMsg" role="status"></p>
     <div class="book" id="list"></div>
     <datalist id="chaps"></datalist>
@@ -157,6 +170,7 @@ input[type=text],input[type=search]{width:100%;min-height:44px;border-radius:10p
   </section>
   <section><h3>Sound and view</h3>
     <div class="row"><button id="test">Test sound</button></div><p id="testMsg" role="status"></p>
+    <label class="chk"><input type="checkbox" id="oWords"> Show the words</label>
     <label class="chk"><input type="checkbox" id="oClick"> Metronome</label>
     <label class="chk"><input type="checkbox" id="oGuide"> Play the song's drum part for me to follow</label>
     <label class="chk"><input type="checkbox" id="oBack"> Play backing notes</label>
@@ -185,7 +199,7 @@ const KICK=7,KEYS='asdfjkl';
 const GM={35:7,36:7,37:2,38:2,39:2,40:2,42:0,46:0,22:0,23:0,26:0,48:3,50:3,45:4,47:4,43:6,41:6,58:6,49:1,55:1,57:1,52:1,51:5,59:5,53:5};
 const LAB={HH:0,H:0,HO:0,CC:1,C:1,CR:1,C1:1,C2:1,SN:2,S:2,SD:2,T1:3,HT:3,T:3,TT:3,T2:4,MT:4,LT:4,RD:5,R:5,RC:5,RB:5,FT:6,F:6,T3:6,BD:7,B:7,K:7,KD:7,BA:7};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('dh-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('dh-'+k,JSON.stringify(v))}catch{}}};
-const S=Object.assign({map:{...GM},on:Array(8).fill(true),lat:0,click:true,guide:false,back:true,kit:false,left:false,look:2.2,speed:100},store.get('set',{}));
+const S=Object.assign({map:{...GM},on:Array(8).fill(true),lat:0,click:true,guide:false,back:true,words:true,level:'full',kit:false,left:false,look:2.2,speed:100},store.get('set',{}));
 S.map={...GM,...S.map};
 const save=()=>store.set('set',S);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -291,7 +305,7 @@ const HYMNS=[
   mel:"3:1 3:1 4:1 5:1|5:1 4:1 3:1 2:1|1:1 1:1 2:1 3:1|3:1.5 2:.5 2:2|3:1 3:1 4:1 5:1|5:1 4:1 3:1 2:1|1:1 1:1 2:1 3:1|2:1.5 1:.5 1:2|2:1 2:1 3:1 1:1|2:1 3:.5 4:.5 3:1 1:1|2:1 3:.5 4:.5 3:1 2:1|1:1 2:1 5,:2|3:1 3:1 4:1 5:1|5:1 4:1 3:1 2:1|1:1 1:1 2:1 3:1|2:1.5 1:.5 1:2",
   chords:'1 5 6m 5 1 5 6m 5/1 5/1 5/1 5 6m/5 1 5 6m 5/1'},
  {name:'When the Saints Go Marching In',ch:'Hymns',bpm:132,m:4,root:65,pick:'r:1 1:1 3:1 4:1',tail:3,lv:[1,2,3],
-  mel:"5:4|r:1 1:1 3:1 4:1|5:4|r:1 1:1 3:1 4:1|5:2 3:2|1:2 3:2|2:4|r:1 3:1 3:1 2:1|1:3 1:1|3:2 5:2|5:1 4:3|r:2 3:1 4:1|5:2 3:2|1:2 2:2|1:4|r:1",
+  mel:"5:4|r:1 1:1 3:1 4:1|5:4|r:1 1:1 3:1 4:1|5:2 3:2|1:2 3:2|2:4|r:1 3:1 3:1 2:1|1:3 1:1|3:2 5:1 5:1|5:1 4:3|r:2 3:1 4:1|5:2 3:2|1:2 2:2|1:4|r:1",
   chords:'1 1 1 1 1 1 5 5 1 1 4 4 1 5 1 1'},
  {name:'Joy to the World',ch:'Christmas',bpm:104,m:4,root:62,lv:[2,1,3],
   mel:"1':1 7:.75 6:.25 5:1.5 4:.5|3:1 2:1 1:1.5 5:.5|6:1.5 6:.5 7:1.5 7:.5|1':1.5 1':.5 1':.5 7:.5 6:.5 5:.5|5:.75 4:.25 3:.5 1':.5 1':.5 7:.5 6:.5 5:.5|5:.75 4:.25 3:.5 3:.5 3:.5 3:.5 3:.5 3:.25 4:.25|5:1.5 4:.25 3:.25 2:.5 2:.5 2:.5 2:.25 3:.25|4:1.5 3:.25 2:.25 1:.5 1':1 6:.5|5:.75 4:.25 3:.5 4:.5 3:1 2:1|1:2 r:2",
@@ -310,28 +324,40 @@ const HYMNS=[
  {"name": "Auld Lang Syne", "ch": "Feel good", "bpm": 100, "m": 4, "root": 65, "pick": "r:3 5,:1", "tail": 1, "cut": 8, "lv": [[0, 1], [1, 3]], "mel": "1:1.5 1:.5 1:1 3:1|2:1.5 1:.5 2:1 3:1|1:1.5 1:.5 3:1 5:1|6:3 6:1|5:1.5 3:.5 3:1 1:1|2:1.5 1:.5 2:1 3:1|1:1.5 6,:.5 6,:1 5,:1|1:3 6:1|5:1.5 3:.5 3:1 1:1|2:1.5 1:.5 2:1 6:1|5:1.5 3:.5 3:1 5:1|6:3 1':1|5:1.5 3:.5 3:1 1:1|2:1.5 1:.5 2:1 3:1|1:1.5 6,:.5 6,:1 5,:1|1:3", "chords": "1 5 1 4 1 5 4/5 1 1 5 1 4 1 5 4/5 1"},
  {"name": "Can-Can", "ch": "Feel good", "bpm": 138, "m": 8, "root": 62, "lv": [0, 1, 2, 3], "mel": "1:2 2:.5 4:.5 3:.5 2:.5|5:1 5:1 5:.5 6:.5 3:.5 4:.5|2:1 2:1 2:.5 4:.5 3:.5 2:.5|1:.5 1':.5 7:.5 6:.5 5:.5 4:.5 3:.5 2:.5|1:2 2:.5 4:.5 3:.5 2:.5|5:1 5:1 5:.5 6:.5 3:.5 4:.5|2:1 2:1 2:.5 4:.5 3:.5 2:.5|1:.5 5:.5 2:.5 3:.5 1:2", "chords": "1/5 1 5 1/5 1/5 1 5 1"}
 ];
+const WORDS={"Amazing Grace": ["A-maz-ing_ grace how sweet the sound / That saved a_ wretch like me_ / I once_ was_ lost but now_ am_ found / Was blind but_ now I see_", "'Twas grace that_ taught my heart to fear / And grace my_ fears re-lieved_ / How pre_-cious_ did that grace_ ap_-pear / The hour I_ first be-lieved_", "Through man-y_ dan-gers toils and snares / I have al_-read-y come_ / 'Tis grace_ hath_ brought me safe_ thus_ far / And grace will_ lead me home_"], "What a Friend We Have in Jesus": ["What a friend we have in Je-sus / All our sins and griefs to bear / What a priv-i-lege to car-ry / Eve-ry-thing to God in prayer / O what peace we of-ten for-feit / O what need-less pain we bear / All be-cause we do not car-ry / Eve-ry-thing to God in prayer", "Have we tri-als and temp-ta-tions / Is there trou-ble an-y-where / We should nev-er be dis-cour-aged / Take it to the Lord in prayer / Can we find a friend so faith-ful / Who will all our sor-rows share / Je-sus knows our eve-ry weak-ness / Take it to the Lord in prayer"], "Joyful, Joyful, We Adore Thee": ["Joy-ful joy-ful we a-dore Thee / God of glo-ry Lord of love / Hearts un-fold like flowers be-fore Thee / Op-'ning to the sun a-bove / Melt the clouds of sin and_ sad-ness / Drive the_ dark of doubt a-way / Giv-er of im-mor-tal glad-ness / Fill us with the light of day", "All Thy works with joy sur-round Thee / Earth and heaven re-flect Thy rays / Stars and an-gels sing a-round Thee / Cen-ter of un-bro-ken praise / Field and for-est vale and_ moun-tain / Flow'r-y_ mead-ow flash-ing sea / Chant-ing bird and flow-ing foun-tain / Call us to re-joice in Thee"], "When the Saints Go Marching In": ["Oh when the saints go march-ing in / Oh when the saints go march-ing in / Oh Lord I want to be in that num-ber / When the saints go march-ing in", "Oh when the sun be-gins to shine / Oh when the sun be-gins to shine / Oh Lord I want to be in that num-ber / When the sun be-gins to shine", "Oh when the trum-pet sounds its call / Oh when the trum-pet sounds its call / Oh Lord I want to be in that num-ber / When the trum-pet sounds its call"], "Joy to the World": ["Joy to the world the Lord is come / Let earth re-ceive her King / Let eve_-ry_ heart__ pre-pare_ Him_ room__ / And heav'n and na-ture_ sing / And_ heav'n and na-ture_ sing / And_ heav-en and heav-en and_ na-ture sing", "Joy to the earth the Sav-ior reigns / Let men their songs em-ploy / While fields_ and_ floods__ rocks hills_ and_ plains__ / Re-peat the sound-ing_ joy / Re_-peat the sound-ing_ joy / Re_-peat_ re-peat_ the_ sound-ing joy", "He rules the world with truth and grace / And makes the na-tions prove / The glo_-ries_ of__ His right_-eous_-ness__ / And won-ders of His_ love / And_ won-ders of His_ love / And_ won-ders_ won-ders of_ His_ love"], "O Come, All Ye Faithful": ["O come all ye faith-ful / Joy-ful and tri-um-phant / O come ye O come ye to Beth__-le-hem / Come and be-hold Him / Born the King of an_-gels / O come let us a-dore Him / O come let us a-dore Him / O come let us a-dore Him_ Christ the_ Lord", "Sing choirs_ of an-gels / Sing in ex-ul-ta-tion / Sing all ye cit-i-zens of heav-en a_-bove / Glo-ry to God all / Glo-ry in the high_-est / O come let us a-dore Him / O come let us a-dore Him / O come let us a-dore Him_ Christ the_ Lord"], "Silent Night": ["Si_-lent night ho_-ly night / All is calm all is bright / Round yon vir_-gin moth-er and child / Ho-ly in-fant so ten-der and mild / Sleep in heav-en-ly peace_ / Sleep_ in heav-en-ly peace_", "Si_-lent night ho_-ly night / Shep-herds quake at the sight / Glo-ries stream_ from heav-en a-far / Heav'n-ly hosts_ sing Al-le-lu-ia / Christ the Sav-ior is born_ / Christ_ the Sav-ior is born_"], "Jesus Loves Me": ["Je-sus loves me this I know / For the Bi-ble tells me so / Lit-tle ones to Him be-long / They are weak but He is strong / Yes Je-sus loves me / Yes Je-sus loves me / Yes Je-sus loves me / The Bi-ble tells me so", "Je-sus loves me He who died / Heav-en's gate to o-pen wide / He will wash a-way my sin / Let His lit-tle child come in / Yes Je-sus loves me / Yes Je-sus loves me / Yes Je-sus loves me / The Bi-ble tells me so"], "Glory, Glory, Hallelujah": ["Glo-ry glo-ry hal-le-lu-jah / Glo-ry glo-ry hal-le-lu-jah / Glo-ry glo-ry hal-le-lu-jah / His truth is march-ing on"], "Jingle Bells": ["Dash-ing through the snow / In a one horse o-pen sleigh / O'er the fields we go / Laugh-ing all the way / Bells on bob-tail ring / Mak-ing spir-its bright / What fun it is to ride and sing / A sleigh-ing song to-night Oh / Jin-gle bells jin-gle bells / Jin-gle all the way / Oh what fun it is to ride / In a one horse o-pen sleigh Hey / Jin-gle bells jin-gle bells / Jin-gle all the way / Oh what fun it is to ride / In a one horse o-pen sleigh"], "Deck the Halls": ["Deck the halls with boughs of hol-ly / Fa la la la la la la la la / 'Tis the sea-son to be jol-ly / Fa la la la la la la la la / Don we now our gay ap-par-el / Fa la la la la la la la la / Troll the an-cient yule-tide car-ol / Fa la la la la la la la la", "See the blaz-ing yule be-fore us / Fa la la la la la la la la / Strike the harp and join the cho-rus / Fa la la la la la la la la / Fol-low me in mer-ry meas-ure / Fa la la la la la la la la / While I tell of yule-tide treas-ure / Fa la la la la la la la la", "Fast a-way the old year pass-es / Fa la la la la la la la la / Hail the new ye lads and lass-es / Fa la la la la la la la la / Sing we joy-ous all to-geth-er / Fa la la la la la la la la / Heed-less of the wind and weath-er / Fa la la la la la la la la"], "Angels We Have Heard on High": ["An-gels we have heard on high / Sweet-ly sing-ing o'er the plains / And the moun-tains in re-ply / Ech-o-ing their joy-ous strains / Glo_15-ri-a / In ex-cel-sis De-o / Glo_15-ri-a / In ex-cel-sis De_-o", "Shep-herds why this ju-bi-lee / Why your joy-ous strains pro-long / What the glad-some tid-ings be / Which in-spire your heav'n-ly song / Glo_15-ri-a / In ex-cel-sis De-o / Glo_15-ri-a / In ex-cel-sis De_-o"], "Auld Lang Syne": ["Should auld ac-quain-tance be for-got / And nev-er brought to mind / Should auld ac-quain-tance be for-got / And days of auld lang syne / For auld_ lang_ syne my dear / For auld_ lang_ syne / We'll take a cup of kind-ness yet / For auld_ lang_ syne"]};
+/* words become lines of syllables, each syllable on its note */
+function wordLines(text,times){
+  let i=0;const out=[];
+  for(const ln of text.split(' / ')){const y=[];for(const w of ln.trim().split(/\s+/)){const p=w.split('-');p.forEach((q,k)=>{const m=q.match(/^(.*?)(_*)(\d*)$/);y.push({t:times[i],x:m[1],end:k===p.length-1});i+=1+(m[3]?+m[3]:m[2].length)})}out.push({t:y[0].t,e:times[i-1],y})}
+  return{out,used:i};
+}
 const DEG=[0,2,4,5,7,9,11],bar1=x=>x.trim().split(/\s+/).map(t=>{const m=t.match(/^(#?)([r1-7])([,']?):([\d.]+)$/);return{d:+m[4],n:m[2]==='r'?null:DEG[m[2]-1]+(m[1]?1:0)+(m[3]===','?-12:m[3]?12:0)}});
 for(const h of HYMNS){
   const body=h.mel.split('|').map(bar1),n=body.length,ch=h.chords.split(' '),v=h.lv.length,p=h.pick?bar1(h.pick):null,lv=[],fills=[];
   h.bars=[];h.prog=[];if(p){h.bars.push(p);h.prog.push(null);lv.push(-1)}
   h.lv.forEach((l,k)=>{body.forEach((b,i)=>{let x=b;if(h.tail&&i===n-1)x=b.concat(k<v-1?p.slice(p[0].n==null?1:0):[{d:h.tail,n:null}]);h.bars.push(x);h.prog.push(ch[i]);lv.push(h.cut?l[i<h.cut?0:1]:l)});if(k<v-1)fills.push(lv.length-1)});
   if(h.name==='Joyful, Joyful, We Adore Thee'||h.name.startsWith('What'))fills.push((p?1:0)+7);
-  h.bpb=FEEL[h.m].bpb;h.tab=partTab(h.m,lv,fills);h.note=h.bpm+' BPM';BUILT.push(h);
+  h.vn=n;h.pk=p?1:0;h.bpb=FEEL[h.m].bpb;h.tab=partTab(h.m,lv,fills);h.note=h.bpm+' BPM';BUILT.push(h);
 }
 /* tempos of the original recordings; the practice parts are simplified and original to this page */
 const PRACT=[0,0,0,0,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,0,0,1,1,1,1,3,3,3,3,3,3,3,3,3];
 const OWN=[['Chris Tomlin','Chris Tomlin',['How Great Is Our God',76,4],['Our God',105,4],['Good Good Father',72.5,6],['Holy Forever',72,4],['Whom Shall I Fear',74,4],['Holy Is the Lord',84,4],['Amazing Grace (My Chains Are Gone)',63,4]],
  ['More worship','Phil Wickham',['This Is Amazing Grace',98,4],['House of the Lord',86,4]],['More worship','Matt Redman',['10,000 Reasons',72.5,4]],['More worship','Tim Hughes',['Happy Day',139,8]],
- ['Feel good','Pharrell Williams',['Happy',160,8]],['Feel good','Justin Timberlake',["Can't Stop the Feeling!",113,5]],['Feel good','Journey',["Don't Stop Believin'",119,4]],['Feel good','Whitney Houston',['I Wanna Dance with Somebody',119,5]]];
+ ['Feel good','Pharrell Williams',['Happy',160,8]],['Feel good','Justin Timberlake',["Can't Stop the Feeling!",113,5]],['Feel good','Journey',["Don't Stop Believin'",119,4]],['Feel good','Whitney Houston',['I Wanna Dance with Somebody',119,5]],['Feel good','John Denver',['Take Me Home, Country Roads',82,4]],
+ ['Taylor Swift','Taylor Swift',['Shake It Off',160,8],['Love Story',119,4],['Blank Space',96,4],['You Belong with Me',130,4],['Cruel Summer',85,4],['Anti-Hero',97,4]],
+ ['Kelly Clarkson','Kelly Clarkson',["Stronger (What Doesn't Kill You)",116,5],['Since U Been Gone',131,4],['Behind These Hazel Eyes',90,4],['My Life Would Suck Without You',145,8]],
+ ['The Killers','The Killers',['Mr. Brightside',148,8],['When You Were Young',130,4],['Somebody Told Me',138,5],['Human',135,5],["All These Things That I've Done",118,4]]];
 for(const[ch,artist,...list]of OWN)for(const[name,bpm,m]of list)
   BUILT.push({name,artist,bpm,m,ch,bpb:FEEL[m].bpb,note:bpm+'\u00a0BPM',tab:partTab(m,PRACT),own:true});
 BUILT.forEach((b,i)=>b.id=i);
 function buildSong(b){
-  const s=parseTab(b.tab,b.bpm,b.bpb);s.name=b.name;s.built=true;s.own=b.own;s.tab=b.tab;s.bpm=b.bpm;s.bpb=b.bpb;
+  const s=parseTab(b.tab,b.bpm,b.bpb);s.name=b.name;s.built=true;s.own=b.own;if(b.own)s.lv=PRACT;s.sway=b.m===6;s.tab=b.tab;s.bpm=b.bpm;s.bpb=b.bpb;
   const beat=60/b.bpm,bar=beat*b.bpb,back=[];
   if(b.mel){
-    b.bars.forEach((x,i)=>{let t=i*bar;for(const o of x){if(o.n!=null)back.push({t,d:o.d*beat*.94,n:b.root+o.n,v:1.1});t+=o.d*beat}
+    const nt=[];b.bars.forEach((x,i)=>{let t=i*bar;for(const o of x){if(o.n!=null)nt.push(t);if(o.n!=null)back.push({t,d:o.d*beat*.94,n:b.root+o.n,v:1.1});t+=o.d*beat}
       const c=b.prog[i];if(c)c.split('/').forEach((q,k,all)=>{const d=bar/all.length,at=i*bar+k*d,m=q.endsWith('m'),o=b.root%12+DEG[parseInt(q)-1],low=36+o%12;back.push({t:at,d:d*.9,n:low,v:.8});for(const z of[0,m?3:4,7])back.push({t:at,d:d*.94,n:52+(o+z-4+12)%12,v:.42})})});
+    const w=WORDS[b.name];if(w){const z=wordLines(b.lv.map((_,k)=>w[k%w.length]).join(' / '),nt);s.lines=z.out;s.fit=[z.used,nt.length]}
+    s.part=i=>i<b.pk?'':b.lv.length>1?`Verse ${Math.min(b.lv.length,Math.floor((i-b.pk)/b.vn)+1)} of ${b.lv.length}`:'';
   }else if(b.prog){
     s.bars.forEach((t,i)=>{const r=b.prog[i%b.prog.length];for(const n of[12,19,24])back.push({t,d:bar*.92,n:r+n,v:.35})});
     for(const e of s.ev)if(e.l===KICK){const r=b.prog[Math.floor(e.t/bar+.001)%b.prog.length];back.push({t:e.t,d:beat*.8,n:r,v:.9})}
@@ -357,26 +383,50 @@ async function analyse(file,m,hint){
   const P=60/bpm/dt,comb=(a,o,st)=>{let v=0;for(let x=o;x<n-1;x+=st){const i=x|0,f=x-i;v+=a[i]*(1-f)+a[i+1]*f}return v};
   let off=0,bo=-1;for(let o=0;o<P;o+=.25){const v=comb(on,o,P)+.5*comb(on,o+P/sub,P);if(v>bo){bo=v;off=o}}
   const bpb=FEEL[m].bpb;let ph=0,bl=-1;for(let q=0;q<bpb;q++){const v=Math.max(0,comb(lw,off+q*P,P*bpb));if(v>bl*1.02){bl=v;ph=q}}
+  const beats=follow(on,lw,n,P,off,bpb,comb);
   const w=.5,rms=[];for(let t=0;t<n*dt;t+=w){let e=0,c=0;for(let i=t/dt|0;i<Math.min(n,(t+w)/dt);i++){e+=en[i];c++}rms.push(Math.round(100*Math.log10(1e-9+e/Math.max(1,c)))/10)}
+  if(beats){const T=beats.t.map(x=>+Math.max(0,x*dt-dt).toFixed(3));return{m,bpm:+(60*(T.length-1)/(T[T.length-1]-T[0])).toFixed(1),off:T[beats.skip],beats:T,skip:beats.skip,rms,dur:+buf.duration.toFixed(2)}}
   return{m,bpm,off:Math.max(0,+(((off+ph*P)*dt-dt)%(bpb*60/bpm)).toFixed(3)),rms,dur:+buf.duration.toFixed(2)};
 }
-function alongTab(a){
-  const bar=FEEL[a.m].bpb*60/a.bpm,n=Math.max(2,Math.floor((a.dur-a.off)/bar)),db=[];
-  for(let i=0;i<n;i++){const x=a.rms.slice(Math.floor((a.off+i*bar)/.5),Math.max(1,Math.ceil((a.off+(i+1)*bar)/.5)));db.push(x.length?x.reduce((p,q)=>p+q,0)/x.length:-60)}
+function follow(on,lw,n,P,off,bpb,comb){ // null when a steady grid fits the recording
+  let v=0,m=0;for(let i=0;i<n;i++)m+=on[i]/n;for(let i=0;i<n;i++)v+=(on[i]-m)**2/n;const sd=Math.sqrt(v)||1,e=new Float32Array(n);
+  for(let i=2;i<n-2;i++)e[i]=Math.min(4,(.15*on[i-2]+.6*on[i-1]+on[i]+.6*on[i+1]+.15*on[i+2])/2.5/sd);
+  const C=new Float32Array(n),B=new Int32Array(n).fill(-1),a=Math.round(P*.75),b=Math.round(P*1.33),pen=[];for(let d=a;d<=b;d++)pen[d]=-70*Math.log(d/P)**2;
+  for(let i=0;i<n;i++){let w=0,k=-1;for(let d=a;d<=b&&d<=i;d++){const q=C[i-d]+pen[d];if(q>w){w=q;k=i-d}}C[i]=e[i]+w;B[i]=k}
+  let i=n-1;for(let j=Math.max(0,n-Math.round(P*1.5));j<n;j++)if(C[j]>C[i])i=j;
+  let t=[];for(;i>=0;i=B[i])t.unshift(i);if(t.length<24)return null;
+  t=t.map((x,j)=>{const w=e[x]>.3&&x>0&&x<n-1?(e[x-1]-e[x+1])/(2*(e[x-1]-2*e[x]+e[x+1])||1):0;return x+Math.max(-.5,Math.min(.5,w))});
+  const sm=t.map((x,j)=>{const h=Math.min(3,j,t.length-1-j);let q=0;for(let k=-h;k<=h;k++)q+=t[j+k];return q/(2*h+1)});
+  const dev=sm.map(x=>{const q=(x-off)/P;return(q-Math.round(q))*P}),run=dev.map((_,j)=>[...dev.slice(Math.max(0,j-4),j+5)].sort((p,q)=>p-q)).map(x=>x[x.length>>1]),far=run.filter(x=>Math.abs(x)*256/22050>.06).length/run.length;
+  const at=q=>{let s=0;for(const x of q){const i=x|0,f=x-i;s+=on[i]*(1-f)+(on[i+1]||0)*f}return s/q.length},grid=[];for(let x=off;x<n-1;x+=P)grid.push(x);
+  if(far<.12||at(sm)<at(grid)*1.12)return null;
+  while(sm[0]-(sm[1]-sm[0])>0)sm.unshift(sm[0]-(sm[1]-sm[0]));
+  let skip=0,w=-1;for(let q=0;q<bpb;q++){let s=0;for(let j=q;j<sm.length;j+=bpb){const i=sm[j]|0;s+=Math.max(lw[i]||0,lw[i+1]||0)}if(s>w*1.02){w=s;skip=q}}
+  return{t:sm,skip};
+}
+const beatsOf=a=>a.beats.slice(a.skip||0);
+function warp(s,a){
+  const T=beatsOf(a),beat=60/a.bpm,f=t=>{const q=t/beat,i=Math.max(0,Math.min(Math.floor(q+1e-6),T.length-2));return T[i]+(q-i)*(T[i+1]-T[i])-T[0]};
+  for(const e of s.ev)e.t=f(e.t);for(const b of s.beats)b.t=f(b.t);s.bars=s.bars.map(f);s.dur=f(s.dur);return s;
+}
+function alongLv(a){
+  const pb=FEEL[a.m].bpb,bar=pb*60/a.bpm,T=a.beats&&beatsOf(a),n=Math.max(2,T?Math.floor((T.length-1)/pb):Math.floor((a.dur-a.off)/bar)),db=[],edge=i=>T?T[Math.min(T.length-1,i*pb)]:a.off+i*bar;
+  for(let i=0;i<n;i++){const x=a.rms.slice(Math.floor(edge(i)/.5),Math.max(1,Math.ceil(edge(i+1)/.5)));db.push(x.length?x.reduce((p,q)=>p+q,0)/x.length:-60)}
   const so=[...db].sort((p,q)=>p-q),lo=so[Math.floor(n*.08)],hi=so[Math.floor(n*.92)],sp=Math.max(6,hi-lo),lv=[];
   for(let i=0;i<n;i+=4){const x=db.slice(i,i+4),v=x.reduce((p,q)=>p+q,0)/x.length,z=(v-(hi-sp))/sp,l=v<hi-28?-1:z<.25?0:z<.58?1:z<.86?2:3;x.forEach(()=>lv.push(l))}
   while(lv.length>2&&db[lv.length-1]<hi-24)lv.pop();
-  return partTab(a.m,lv,lv.map((v,i)=>v>1&&i%8===7?i:-1));
+  return lv;
 }
+const alongTab=a=>{const lv=alongLv(a);return partTab(a.m,lv,lv.map((v,i)=>v>1&&i%8===7?i:-1))};
 async function makeAlong(file,o){
   const a=await analyse(file,o.m,o.bpm),old=o.preset&&book.find(b=>b.preset===o.preset);
   const raw=stem(file.name).replace(/^\d+[\s._-]+/,''),t=raw.match(/^(.+?) - (.+)$/);
-  const x={id:old?.id||newId(),key:'',added:Date.now(),kind:'tab',data:alongTab(a),bpm:a.bpm,bpb:FEEL[a.m].bpb,shift:a.off,title:o.preset||(t?t[2]:raw),artist:o.preset?o.artist:t?t[1]:'',chapter:o.chapter||'Play along',audio:[file],along:a};
+  const x={id:old?.id||newId(),key:'',added:Date.now(),kind:'tab',data:alongTab(a),bpm:a.bpm,bpb:FEEL[a.m].bpb,shift:a.off,title:o.preset||(t?t[2]:raw),artist:o.preset?o.artist:t?t[1]:'',chapter:o.chapter||'Play along',audio:[file],along:a,...(old?.words?{words:old.words}:{})};
   if(o.preset)x.preset=o.preset;await put(x);navigator.storage?.persist?.().catch(()=>{});return x;
 }
 
 /* ---------- file import ---------- */
-function timing(tempos,sigs,div,endTick){
+function tempoMap(tempos,sigs,div,endTick){
   tempos.sort((a,b)=>a.k-b.k);if(!tempos.length||tempos[0].k>0)tempos.unshift({k:0,u:.5});
   let acc=0;tempos.forEach((x,i)=>{if(i)acc+=(x.k-tempos[i-1].k)/div*tempos[i-1].u;x.s=acc});
   const sec=k=>{let lo=0,hi=tempos.length-1;while(lo<hi){const m=(lo+hi+1)>>1;tempos[m].k<=k?lo=m:hi=m-1}return tempos[lo].s+(k-tempos[lo].k)/div*tempos[lo].u};
@@ -414,7 +464,7 @@ function parseMidi(buf){
     }
     p=stop;
   }
-  const T=timing(tempos,sigs,div,end),ev=[],game=names.findIndex(n=>/^PART (REAL_)?DRUMS/i.test(n||''));let back=[];
+  const T=tempoMap(tempos,sigs,div,end),ev=[],game=names.findIndex(n=>/^PART (REAL_)?DRUMS/i.test(n||''));let back=[];
   if(game>=0){
     const t=notes.filter(n=>n.tr===game),tom=(n,m)=>t.some(x=>x.n===m&&x.k<=n.k&&x.e>n.k);
     const base=[96,84,72,60].find(b=>t.some(n=>n.n>=b&&n.n<=b+4));
@@ -434,7 +484,7 @@ function parseChart(txt){
   for(const[k,v]of sec.SyncTrack||[]){const a=v.split(/\s+/);if(a[0]==='B')tempos.push({k:+k,u:60000/+a[1]});if(a[0]==='TS')sigs.push({k:+k,n:+a[1],d:2**(+(a[2]||2))})}
   const key=['ExpertDrums','HardDrums','MediumDrums','EasyDrums'].find(x=>sec[x]?.length);if(!key)throw Error('That chart has no drum part.');
   const n=sec[key].map(([k,v])=>[+k,...v.split(/\s+/)]).filter(x=>x[1]==='N').map(x=>({k:x[0],i:+x[2]})),cy=new Set(n.filter(x=>x.i>=66&&x.i<=68).map(x=>x.k+':'+(x.i-64))),pro=cy.size>0;
-  const T=timing(tempos,sigs,div,Math.max(...n.map(x=>x.k))+1),ev=[];
+  const T=tempoMap(tempos,sigs,div,Math.max(...n.map(x=>x.k))+1),ev=[];
   for(const x of n){const y=cy.has(x.k+':'+x.i),l=x.i===0||x.i===32?7:x.i===1?2:x.i===2?(y||!pro?0:3):x.i===3?(y?5:4):x.i===4?(y||!pro?1:6):x.i===5?6:null;if(l!=null)ev.push({t:T.sec(x.k),l})}
   return finish({ev,bars:T.bars,beats:T.beats,dur:T.dur});
 }
@@ -478,20 +528,70 @@ const newBack=()=>{if(back)try{back.disconnect()}catch{}if(ac){back=ac.createGai
 
 /* ---------- game ---------- */
 const perf=()=>performance.now()/1000;
+let base=null,late=0;
+function sync(){if(!ac||ac.state!=='running'){base=null;return}const o=ac.currentTime-perf();base=base==null||o<base-.3?o:Math.max(base-2e-6,o)}
 let song,playing=false,auto=false,t0=0,tp=0,speed=S.speed/100,start=0,stop=0,st,iBack=0,iBeat=0,iGuide=0,fx=[],flash=Array(8).fill(0),judge=null,primed=false,lead=0,countBeats=[];
 const now=()=>playing?(perf()-t0)*speed:tp;
 const fresh=()=>({score:0,streak:0,best:0,perfect:0,good:0,miss:0,extra:0,d:[],lane:LANES.map(()=>[0,0])});
 const WP=.04,WG=.1;
+/* ---------- difficulty: easier levels thin the part out, Expert adds to it ---------- */
+const SLOT=[0,.25,1/3,.5,2/3,.75,1],RANK=[4,2,0,3,3,5,3,1];
+function levelled(s,d){
+  const B=s.beats,src=s.full;if(d==='full'||B.length<2)return src.map(e=>({...e,j:0}));
+  const len=k=>k+1<B.length?B[k+1].t-B[k].t:B[k].t-B[k-1].t,inBar=[];let c=0;B.forEach((b,i)=>{c=b.d?0:c+1;inBar[i]=c});
+  let k=0;const P=src.map(e=>{while(k+1<B.length&&B[k+1].t<=e.t+.004)k++;const f=(e.t-B[k].t)/len(k);let q=SLOT.reduce((a,x)=>Math.abs(x-f)<Math.abs(a-f)?x:a,0),n=k;if(q===1){q=0;n=k+1}return{e,k:n,q}});
+  if(d!=='expert'){
+    const easy=d==='easy',by={},on=new Set(P.filter(p=>!p.q&&(p.e.l===0||p.e.l===5)).map(p=>p.k));
+    for(const p of P){
+      const fast=len(Math.min(p.k,B.length-1))<.42,hat=p.e.l===0||p.e.l===5;
+      if(p.e.soft||p.q===.25||p.q===.75||(easy&&p.q))continue;
+      if(hat&&(p.q&&!s.sway&&on.has(p.k)||fast&&easy&&inBar[p.k]%2))continue;
+      const g=by[p.k+'|'+p.q]=by[p.k+'|'+p.q]||[];if(!g.some(x=>x.l===p.e.l))g.push(p.e);
+    }
+    const out=[];
+    for(const g of Object.values(by)){g.sort((a,b)=>RANK[a.l]-RANK[b.l]);let hands=0,n=0;for(const e of g){if(e.l!==KICK&&hands>(easy?0:1))continue;out.push({...e,j:0});n++;if(e.l!==KICK)hands++}}
+    return out.sort((a,b)=>a.t-b.t||a.l-b.l);
+  }
+  let out=src.map(e=>({...e,j:0}));
+  const has=(l,t,w)=>out.some(e=>e.l===l&&Math.abs(e.t-t)<w),hands=t=>out.filter(e=>e.l!==KICK&&Math.abs(e.t-t)<.02).length;
+  const add=(l,t,o)=>{if(t<s.dur-.01&&!has(l,t,.05)&&(l===KICK||hands(t)<2))out.push({t,l,j:0,...o})};
+  for(let i=0;i<s.bars.length;i++){
+    const a=s.bars[i],z=s.bars[i+1]??s.dur,bt=B.map((b,j)=>j).filter(j=>B[j].t>=a-.001&&B[j].t<z-.001),ev=src.filter(e=>e.t>=a-.01&&e.t<z-.01),n=bt.length;
+    const hh=ev.filter(e=>e.l===0).length,rd=ev.filter(e=>e.l===5).length,toms=ev.some(e=>e.l===3||e.l===4||e.l===6);if(n<2||hh+rd<2||toms)continue;
+    const L=len(bt[0]),at=(b,f)=>B[bt[b]].t+f*len(bt[b]),sn=ev.some(e=>e.l===2),trip=s.sway||P.some(p=>p.k>=bt[0]&&p.k<=bt[n-1]&&(p.q===1/3||p.q===2/3));
+    const fill=i%8===7&&i+1<s.bars.length&&sn;
+    if(trip){if(sn){add(2,at(0,s.sway?5/6:2/3),{soft:true});if(n>2)add(2,at(2,2/3),{soft:true})}if(i%2)add(KICK,at(n-1,2/3))}
+    else{
+      const lane=rd>hh?5:0;
+      if(L>=.6&&hh+rd>=n*1.5){for(let b=0;b<n-(fill?1:0);b++)for(const f of[.25,.75])add(lane,at(b,f))}
+      else if(hh+rd<n*1.5&&L>=.5)for(let b=0;b<n;b++)add(lane,at(b,.5));
+      else if(sn&&L>=.4){add(2,at(1,.75),{soft:true});if(n>2)add(2,at(2,.25),{soft:true})}
+      else if(sn&&i%2&&n>2)add(2,at(n-1,.5),{soft:true});
+      if(i%2)add(KICK,at(n-1,.5));else if(n>2)add(KICK,at(1,.5));
+    }
+    if(fill){const f0=at(n-1,0);out=out.filter(e=>!((e.l===0||e.l===5)&&e.t>f0-.01&&e.t<z-.01));if(L>=.42&&!trip){add(2,at(n-1,.25));add(3,at(n-1,.5));add(6,at(n-1,.75))}else{add(3,at(n-1,trip?1/3:.5));if(trip)add(6,at(n-1,2/3))}}
+  }
+  return out.sort((a,b)=>a.t-b.t||a.l-b.l);
+}
+const LEVELS={easy:'Easy',medium:'Medium',full:'Full',expert:'Expert'};
+function setLevel(v){
+  S.level=LEVELS[v]?v:'full';save();$('level').value=S.level;if(!song)return;
+  const t=now(),mid=playing||!fresher;song.ev=levelled(song,S.level);
+  if(mid){for(const e of song.ev)if(e.t<t+(playing?.35*speed:0)||e.t<start-.001||e.t>=stop-.001)e.j=9;iGuide=song.ev.findIndex(e=>e.t>=t);if(iGuide<0)iGuide=song.ev.length}
+  if(!playing)say(`${LEVELS[S.level]}: ${song.ev.length} notes${S.level==='full'?', the part as written':`, against ${song.full.length} in the full part`}.`);
+}
 function setSong(s,keep){
+  s.full=s.full||s.ev;s.ev=levelled(s,S.level);
+  s.clicks=s.beats.flatMap((b,i)=>{if(!s.sway)return[b];const d=(s.beats[i+1]?.t??s.dur)-b.t;return[b,{t:b.t+d/3,soft:1},{t:b.t+d*2/3,soft:1}]});
   if(playing)pause();if(song&&song!==s)song.audio.forEach(a=>{a.pause();URL.revokeObjectURL(a.src)});
-  song=s;$('songName').textContent=s.name;primed=false;st=fresh();hud();
+  if(timing)timing=null;song=s;$('songName').textContent=s.name;primed=false;st=fresh();hud();
   if(!keep){$('from').value=1;$('to').value=s.bars.length;$('to').max=$('from').max=s.bars.length}
   $('shift').value=s.shift||0;
   if(s.tab!=null){$('tab').value=s.tab;$('bpm').value=s.bpm;$('beats').value=s.bpb;tabFrom=s.id||null;const x=book.find(b=>b.id===s.id);
     $('tTitle').value=x?x.title:s.built?s.name+' variation':'';$('tArtist').value=x?.artist||'';$('tChap').value=x?.chapter||'';
     $('saveTab').textContent=x?'Save changes':'Save to book';$('saveNew').hidden=!x}
   store.set('cur',s.id?{id:s.id}:s.built?{b:s.name}:{tab:1});
-  song.ev.forEach(e=>e.j=0);tp=(s.bars[0]||0)-.02;fresher=true;
+  song.ev.forEach(e=>e.j=0);tp=(s.bars[0]||0)-.02;fresher=true;stripReset();
   say(s.own?'A simplified practice part at the real tempo. To hear the song too, press Songs at the top, then Add audio.':'Press Songs at the top to choose a song, then Play. Tap the drums, use the keyboard, or connect your kit under Kit.');list();
 }
 let fresher=true,book=[],tabFrom=null;
@@ -500,13 +600,16 @@ function range(){
   const n=song.bars.length,a=Math.min(n,Math.max(1,+$('from').value||1)),b=Math.min(n,Math.max(a,+$('to').value||n));
   return[song.bars[a-1],b<n?song.bars[b]:song.dur];
 }
-function seekIdx(t){const f=a=>{let i=a.findIndex(x=>x.t>=t-.001);return i<0?a.length:i};iBack=f(song.back);iBeat=f(song.beats);iGuide=f(song.ev)}
+function seekIdx(t){const f=a=>{let i=a.findIndex(x=>x.t>=t-.001);return i<0?a.length:i};iBack=f(song.back);iBeat=f(song.clicks);iGuide=f(song.ev)}
 function begin(watch){
   audio();newBack();auto=watch;[start,stop]=range();st=fresh();fx=[];judge=null;
   for(const e of song.ev)e.j=e.t<start-.001||e.t>=stop-.001?9:0;
   const near=song.beats.findIndex(b=>b.t>=start-.001),bl=Math.max(.2,(song.beats[near+1]?.t??start+.5)-(song.beats[near]?.t??start));
-  lead=start-4*bl;countBeats=[0,1,2,3].map(i=>({t:lead+i*bl,d:i===0}));
-  seekIdx(start);t0=perf()+.15-lead/speed;playing=true;fresher=false;
+  const at0=song.bars.findIndex(b=>b>=start-.001),per=Math.max(1,song.beats.filter(b=>b.t>=start-.001&&b.t<(song.bars[at0+1]??song.dur)-.001).length),cn=per<3?4:per;
+  lead=start-cn*bl;countBeats=Array.from({length:cn},(_,i)=>({t:lead+i*bl,d:i%per===0}));
+  if(song.sway)countBeats=countBeats.flatMap(b=>[b,{t:b.t+bl/3,soft:1},{t:b.t+bl*2/3,soft:1}]);
+  late=Math.min(.3,Math.max(0,ac?.outputLatency||ac?.baseLatency||0));
+  stripReset();seekIdx(start);t0=perf()+.45+late-lead/speed;playing=true;fresher=false;
   if(song.audio.length&&!primed){primed=true;for(const a of song.audio){a.muted=true;a.play().then(()=>{if(now()<start)a.pause();a.muted=false}).catch(()=>{a.muted=false})}}
   ui();say('');hud();document.activeElement?.blur?.();wake(true);
 }
@@ -534,12 +637,12 @@ function strike(l,pt,opt={}){ // pt: performance seconds
 function end(){
   const acc=pct();
   if($('loop').checked){const w=auto;begin(w);if(!w)say('Last time round: '+acc+'%');setTimeout(()=>say(''),1800);return}
-  playing=false;fresher=true;tp=stop;song.audio.forEach(a=>a.pause());ui();wake(false);
-  if(auto){auto=false;say('Your turn. Press Play.');tp=start;song.ev.forEach(e=>e.j=0);st=fresh();hud();return}
-  const full=start<=song.bars[0]+.001&&stop>=song.dur-.001,rec=book.find(b=>b.id===song.id);if(rec&&full){rec.last={acc,speed:S.speed};put(rec)}
-  const key=(song.id||song.name)+'|'+S.speed,best=store.get('best',{}),old=best[key]||0;if(st.score>old){best[key]=st.score;store.set('best',best)}
-  $('dTitle').textContent=song.name;$('dAcc').textContent=acc+'%';
-  $('dSum').textContent=`${st.perfect} perfect, ${st.good} good, ${st.miss} missed, ${st.extra} extra hits. Longest streak ${st.best}. Score ${st.score.toLocaleString('en')}${st.score>old?', your best at this speed.':'. Best '+old.toLocaleString('en')+'.'}`;
+  const wasTiming=!!timing;if(timing)endTiming();playing=false;fresher=true;tp=stop;song.audio.forEach(a=>a.pause());ui();wake(false);
+  if(auto){auto=false;say(wasTiming?'The timed lines are saved. Press Play to try it.':'Your turn. Press Play.');tp=start;song.ev.forEach(e=>e.j=0);st=fresh();hud();return}
+  const full=start<=song.bars[0]+.001&&stop>=song.dur-.001,rec=book.find(b=>b.id===song.id);if(rec&&full){rec.last={acc,speed:S.speed,level:S.level};put(rec)}
+  const key=(song.id||song.name)+'|'+S.speed+(S.level==='full'?'':'|'+S.level),best=store.get('best',{}),old=best[key]||0;if(st.score>old){best[key]=st.score;store.set('best',best)}
+  $('dTitle').textContent=song.name+(S.level==='full'?'':', '+LEVELS[S.level]);$('dAcc').textContent=acc+'%';
+  $('dSum').textContent=`${st.perfect} perfect, ${st.good} good, ${st.miss} missed, ${st.extra} extra hits. Longest streak ${st.best}. Score ${st.score.toLocaleString('en')}${st.score>old?', your best at this speed and level.':'. Best '+old.toLocaleString('en')+'.'}`;
   $('dRows').innerHTML=LANES.map((L,i)=>{const[h,n]=st.lane[i];if(!n)return'';const p=Math.round(100*h/n);return`<span>${L.n}</span><div><i style="width:${p}%;background:${L.c}"></i></div><span>${p}%</span>`}).join('');
   const d=[...st.d].sort((a,b)=>a-b),med=d.length>7?Math.round(d[d.length>>1]*1000):0;$('dLate').hidden=Math.abs(med)<12;
   $('dLateT').textContent=`You land about ${Math.abs(med)} ms ${med>0?'late':'early'}. If it felt on the beat, that is the connection's delay, not you.`;
@@ -547,6 +650,40 @@ function end(){
   $('done').showModal();
 }
 const pct=()=>{const n=st.perfect+st.good+st.miss;return n?Math.round(100*(st.perfect+st.good)/n):0};
+
+/* ---------- words and place in the song ---------- */
+let li=-2,si=-1,bi=-2,di=-1,nx=-1,timing=null;
+const LV=['Light','Steady','Full','Biggest'];
+function fit(el,max){el.style.fontSize=max+'px';const w=el.clientWidth,n=el.scrollWidth;if(n>w)el.style.fontSize=Math.max(12,Math.floor(max*w/n*10)/10)+'px'}
+const lineText=l=>l?l.y.map(q=>q.x+(q.end?' ':'')).join('').trim():'';
+function stripReset(){li=-2;si=-1;bi=-2;di=-1;$('strip').classList.toggle('none',!timing&&(!S.words||!song?.lines));$('tapBtn').hidden=!timing}
+function place(t){
+  const B=song.bars,q=playing&&t<start?start:Math.max(t,0);let b=bi>=0&&B[bi]<=q+.001?bi:0;while(b+1<B.length&&B[b+1]<=q+.001)b++;
+  if(b!==bi){bi=b;$('bar1').textContent=`Bar ${b+1} of ${B.length}`;
+    let p=song.part?.(b)||'';if(song.lv){const L=song.lv;let k=b+1;while(k<L.length&&L[k]===L[b])k++;const nm=v=>v<0?'Rest':LV[v];p=nm(L[b])+(k<L.length-1&&k-b<=4?`, ${nm(L[k]).toLowerCase()} in ${k-b}`:'')}
+    const lab=song.lines&&song.lines[li]?.lab;$('part').textContent=lab||p;
+    const n=song.clicks.filter(c=>c.t>=B[b]-.001&&c.t<(B[b+1]??song.dur)-.001);song.now=n;if($('dots').childElementCount!==n.length)$('dots').innerHTML=n.map((c,i)=>`<i${i?'':' class="one"'}></i>`).join('');di=-1}
+  const n=song.now||[];let d=-1;if(playing&&t>=start-.01)for(let i=0;i<n.length;i++)if(n[i].t<=t+.01)d=i;
+  if(d!==di){di=d;[...$('dots').children].forEach((e,i)=>e.classList.toggle('on',i===d))}
+  if(timing){tapView();return}
+  const L=S.words&&song.lines;if(!L)return;
+  let i=Math.max(0,li);if(i&&L[i].t>t+1.2)i=0;while(i+1<L.length&&t>=L[i+1].t-(song.cues?.06:1)*Math.min(.7*speed,Math.max(.05,(L[i+1].t-L[i].e)*.6)))i++;
+  if(i!==li){li=i;si=-1;$('l1').innerHTML=L[i].y.map(q=>`<span>${esc(q.x)}</span>${q.end?' ':''}`).join('');fit($('l1'),25);$('l2').textContent=lineText(L[i+1]);fit($('l2'),16);bi=-2;nx=-1}
+  if(song.cues&&L[i+1]){let m=0;for(let j=b+1;j<B.length&&B[j]<=L[i+1].t+.25;j++)m++;if(m!==nx){nx=m;$('l2').textContent=lineText(L[i+1])+(m>0?` in ${m} ${m===1?'bar':'bars'}`:' next');fit($('l2'),16)}}
+  let k=0;for(const q of L[i].y)if(q.t<=t+.02&&playing)k++;
+  if(k!==si){si=k;[...$('l1').children].forEach((e,j)=>e.classList.toggle('s',j<k))}
+}
+function tapView(){const T=timing,n=T.times.length;if(T.seen===n)return;T.seen=n;$('l1').textContent=T.lines[n]?.x||'';fit($('l1'),25);$('l2').textContent=T.lines[n+1]?.x||'Last line';fit($('l2'),16)}
+function startTiming(x){
+  openRec(x);const lines=userLines(x.words.text);timing={x,lines,times:[],seen:-1};$('from').value=1;$('to').value=song.bars.length;$('loop').checked=false;$('songs').close();begin(true);stripReset();
+  say('Listen, and tap the button each time the next line starts.');setTimeout(()=>{if(timing)say('')},4500);
+}
+async function endTiming(){
+  const T=timing;if(!T)return;timing=null;
+  if(T.times.length){T.x.words={text:T.x.words.text,times:T.lines.map((_,i)=>T.times[i]??null)};await put(T.x);setWords(song,T.x)}
+  stripReset();
+}
+$('tapBtn').onclick=()=>{if(!timing||!playing||now()<start)return;timing.times.push(+Math.max(0,now()+(+$('shift').value||0)-(.12+late)*speed).toFixed(2));if(timing.times.length>=timing.lines.length){endTiming();say('All the lines are timed and saved.');setTimeout(()=>say(''),2500)}};
 
 /* ---------- drawing ---------- */
 const cv=$('cv'),g=cv.getContext('2d');let W=0,H=0,bgc,G={};
@@ -643,14 +780,14 @@ function draw(t){
     if(!calm){g.fillStyle=LANES[f.l].c;for(let i=0;i<9;i++){const a=i/9*6.28+f.l,d=G.lw*(.3+k*.8);ell(p.x+Math.cos(a)*d,p.y-k*46+k*k*40+Math.sin(a)*d*.4,3.5*f.a+1,3.5*f.a+1);g.fill()}}g.globalAlpha=1}
   kitPads(t);
   if(judge&&judge.a>0){g.globalAlpha=Math.min(1,judge.a*1.6);g.font=`400 ${Math.min(44,W*.085)}px Bungee,Impact,sans-serif`;g.lineWidth=7;g.lineJoin='round';g.strokeStyle='#2a0610';const y=G.yh-G.lw*.9-10;g.strokeText(judge.x,G.cx,y);g.fillStyle=judge.c;g.fillText(judge.x,G.cx,y);g.globalAlpha=1}
-  if(playing&&t<start){const i=countBeats.filter(b=>b.t<=t).length;if(i){g.font=`400 ${Math.min(110,W*.22)}px Bungee,Impact,sans-serif`;g.lineWidth=12;g.lineJoin='round';g.strokeStyle='#2a0610';g.strokeText(i,G.cx,H*.42);g.fillStyle='#ffe9c9';g.fillText(i,G.cx,H*.42)}}
+  if(playing&&t<start){const i=countBeats.filter(b=>b.t<=t&&!b.soft).length;if(i){g.font=`400 ${Math.min(110,W*.22)}px Bungee,Impact,sans-serif`;g.lineWidth=12;g.lineJoin='round';g.strokeStyle='#2a0610';g.strokeText(i,G.cx,H*.42);g.fillStyle='#ffe9c9';g.fillText(i,G.cx,H*.42)}}
 }
 let prev=perf();
 function tick(t){
-  if(ac){
-    const at=x=>ac.currentTime+Math.max(0,(x-t)/speed),lim=t+.12*speed;
-    for(const b of countBeats)if(!b.shot&&b.t<lim){b.shot=1;click(at(b.t),b.d)}
-    for(;iBeat<song.beats.length&&song.beats[iBeat].t<lim;iBeat++){const b=song.beats[iBeat];if(S.click&&b.t<stop-.001&&b.t>t-.05)click(at(b.t),b.d)}
+  if(ac&&(sync(),base!=null)){
+    const p0=perf(),at=x=>Math.max(ac.currentTime,base+p0+(x-now())/speed-late),lim=t+(.22+late)*speed;
+    for(const b of countBeats)if(!b.shot&&b.t<lim){b.shot=1;click(at(b.t),b.d,b.soft)}
+    for(;iBeat<song.clicks.length&&song.clicks[iBeat].t<lim;iBeat++){const b=song.clicks[iBeat];if(S.click&&b.t<stop-.001&&b.t>t-.05)click(at(b.t),b.d,b.soft)}
     for(;iBack<song.back.length&&song.back[iBack].t<lim;iBack++){const b=song.back[iBack];if(S.back&&!song.audio.length&&b.t<stop-.001&&b.t>t-.05)pitch(b.n,at(b.t),b.d/speed,b.v)}
     for(;iGuide<song.ev.length&&song.ev[iGuide].t<lim;iGuide++){const e=song.ev[iGuide];if(e.j!==9&&e.t>t-.05&&(auto||S.guide||!S.on[e.l]))drum(e.l,at(e.t),(e.soft?.35:1)*(auto?1:.6),e.open)}
   }
@@ -667,12 +804,12 @@ function tick(t){
   $('bar').style.width=Math.max(0,Math.min(100,(t-start)/(stop-start)*100))+'%';
   if(t>stop+.35*speed)end();
 }
-function click(at,hi){const f=hi?1500:1000;tone('square',f,f*.98,at,.045,.16)}
+function click(at,hi,soft){const f=hi?1500:soft?800:1000;tone('square',f,f*.98,at,.045,soft?.06:.16)}
 function frame(){
-  const p=perf(),dt=Math.min(.1,p-prev);prev=p;
+  const p=perf(),dt=Math.min(.1,p-prev);prev=p;sync();
   try{if(playing)tick(now())}catch(e){pause();say('Something went wrong: '+e.message)}
   for(let i=0;i<8;i++)flash[i]=Math.max(0,flash[i]-dt*6);fx=fx.filter(f=>(f.a-=dt*3.2)>0);if(judge)judge.a-=dt*2;
-  draw(now());requestAnimationFrame(frame);
+  place(now());draw(now());requestAnimationFrame(frame);
 }
 
 /* ---------- input ---------- */
@@ -733,25 +870,49 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const cols=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
 function parseRec(x){return x.kind==='tab'?parseTab(x.data,x.bpm,x.bpb):x.kind==='chart'?parseChart(x.data):parseMidi(x.data)}
 function player(f){const a=new Audio(URL.createObjectURL(f));a.preload='auto';a.preservesPitch=true;a.playbackRate=speed;return a}
+const TS=/\[(\d+):(\d+(?:[.:]\d+)?)\]/g;
+function userLines(text){ // plain lines, or lines with [mm:ss.xx] times
+  const o=[];let lab='';
+  for(const raw of text.split(/\r?\n/)){const l=raw.trim();if(!l)continue;const ts=[...l.matchAll(TS)].map(m=>+m[1]*60+ +m[2].replace(':','.')),x=l.replace(TS,'').trim();
+    if(!ts.length&&/^\[.*\]$/.test(x)){if(!/^\[\w+:/.test(x))lab=x.slice(1,-1);continue}
+    if(ts.length)for(const t of ts){if(x)o.push({t,x,lab})}else if(x)o.push({t:null,x,lab});if(x)lab=''}
+  if(o.length&&o.every(a=>a.t!=null))o.sort((a,b)=>a.t-b.t);return o;
+}
+function setWords(s,x){
+  const w=x.words;s.lines=null;s.cues=false;if(!w?.text)return;const o=userLines(w.text);
+  if(w.times)o.forEach((a,i)=>{if(w.times[i]!=null)a.t=w.times[i]});
+  const k=o.filter(a=>a.t!=null);if(!k.length)return;s.cues=true;let lab='';
+  s.lines=k.map((a,i)=>{const t=a.t-(x.shift||0);lab=a.lab||lab;return{t,e:t+Math.min(5,(k[i+1]?.t??a.t+5)-a.t)*.8,lab,y:[{t,x:a.x,end:true}]}});
+}
 function openRec(x){
-  const s=parseRec(x);s.id=x.id;s.name=x.title;s.shift=x.shift||0;s.audio=(x.audio||[]).map(player);
+  const s=parseRec(x);if(x.along?.beats&&x.kind==='tab')warp(s,x.along);s.id=x.id;s.name=x.title;s.shift=x.shift||0;s.audio=(x.audio||[]).map(player);s.sway=x.along?.m===6;if(x.along){const lv=alongLv(x.along);if(lv.length===s.bars.length)s.lv=lv}setWords(s,x);
   if(x.kind==='tab')Object.assign(s,{tab:x.data,bpm:x.bpm,bpb:x.bpb});setSong(s);
 }
 let ownFor=null;
+const MAPS={
+ 'How Great Is Our God':'Intro|Verse 1|Chorus|Verse 2|Chorus|Bridge, twice|Chorus, three times|Ending',
+ 'Our God':'Intro|Verse 1|Chorus|Instrumental|Verse 2|Chorus, twice|Bridge, three times|Chorus, twice|Bridge|Outro',
+ 'Good Good Father':'Intro|Verse 1|Pre-chorus|Chorus|Verse 2|Pre-chorus|Chorus|Bridge, twice|Breakdown|Verse 3|Pre-chorus, twice|Chorus, three times|Refrain|Outro',
+ 'This Is Amazing Grace':'Intro|Verse 1|Chorus|Instrumental|Verse 2|Chorus|Bridge, twice|Chorus|Outro',
+ 'House of the Lord':'Intro|Verses 1 and 2|Chorus|Turnaround|Verses 3 and 4|Chorus|Vamp|Bridge, twice|Chorus, twice|Instrumental|Outro',
+ '10,000 Reasons':'Intro|Chorus|Verse 1|Chorus|Verse 2|Chorus|Verse 3|Chorus, twice|Ending',
+ 'Happy Day':'Intro|Verse 1|Chorus|Verse 2|Chorus|Bridge, twice|Chorus|Tag'},ANYMAP='Intro|Verse 1|Chorus|Verse 2|Chorus|Bridge|Chorus|Ending';
+const wordNote=x=>{if(!x.words?.text)return'These show above the drums while you play, with a countdown to the next one. Press Fill in section names for a starting list.';const o=userLines(x.words.text),n=o.filter((a,i)=>a.t!=null||x.words.times?.[i]!=null).length;return n?`${n} of ${o.length} lines are timed.`:'These are not timed yet. Press Time the lines, then tap as each one starts.'};
+function keepWords(x){const v=$('eWords').value.trim();if(v===(x.words?.text||''))return;if(v)x.words={text:v,times:null};else delete x.words}
 const closed=new Set(store.get('closed',[]));let editing=null,sure=false;
 function list(){
-  const f=$('find').value.trim().toLowerCase(),by={};$('find').hidden=book.length<6;
+  const f=$('find').value.trim().toLowerCase(),by={};
   for(const x of book)if(!f||(x.title+' '+x.artist+' '+x.chapter).toLowerCase().includes(f))(by[x.chapter]=by[x.chapter]||[]).push(x);
-  const left=f?[]:BUILT.filter(b=>!book.some(x=>x.preset===b.name)),pre=c=>left.filter(b=>b.ch===c).map(b=>`<div class="song"><button data-i="${b.id}" aria-pressed="${!!song?.built&&song.name===b.name}"><span>${esc(b.name)}${b.artist&&b.ch!=='Chris Tomlin'?`<em>${esc(b.artist)}</em>`:''}</span><small>${b.note}</small></button>${b.own?`<button data-own="${b.id}" aria-label="Add audio for ${esc(b.name)}">Add audio</button>`:''}</div>`).join('');
-  const fixed=['Chris Tomlin','More worship','Feel good','Hymns','Christmas','Practice grooves'],intro={'Chris Tomlin':'<p>Each one opens a simplified practice part at the real tempo, without the music. Press Add audio, choose your own copy of the song (MP3, M4A or WAV), and a drum part is fitted to it.</p>','More worship':'<p>These work the same way. Press Add audio to play with the real song.</p>','Feel good':'<p>Songs with an Add audio button need your own copy of the recording. The others have music built in.</p>'};
+  const left=BUILT.filter(b=>!book.some(x=>x.preset===b.name)&&(!f||(b.name+' '+(b.artist||'')+' '+b.ch).toLowerCase().includes(f))),pre=c=>left.filter(b=>b.ch===c).map(b=>`<div class="song"><button data-i="${b.id}" aria-pressed="${!!song?.built&&song.name===b.name}"><span>${esc(b.name)}${b.artist&&b.ch!==b.artist?`<em>${esc(b.artist)}</em>`:''}</span><small>${b.note}</small></button>${b.own?`<button data-own="${b.id}" aria-label="Add audio for ${esc(b.name)}">Add audio</button>`:''}</div>`).join('');
+  const fixed=['Chris Tomlin','More worship','Feel good','Taylor Swift','Kelly Clarkson','The Killers','Hymns','Christmas','Practice grooves'],intro={'Chris Tomlin':'<p>Each one opens a simplified practice part at the real tempo, without the music. Press Add audio, choose your own copy of the song (MP3, M4A or WAV), and a drum part is fitted to it.</p>','More worship':'<p>These work the same way. Press Add audio to play with the real song.</p>','Feel good':'<p>Songs with an Add audio button need your own copy of the recording. The others have music built in.</p>'};for(const c of['Taylor Swift','Kelly Clarkson','The Killers'])intro[c]='<p>Press Add audio to play with the real song.</p>';
   const ch=(name,n,body)=>`<details data-ch="${esc(name)}" ${f||!closed.has(name)?'open':''}><summary>${esc(name)} <small>${n}</small></summary><div class="list">${body}</div></details>`;
   const rowsOf=c=>((by[c]||[]).sort((a,b)=>cols(a.title,b.title)).map(x=>{
     const e=editing===x.id;
-    return`<div class="song"><button data-id="${esc(x.id)}" aria-pressed="${song?.id===x.id}"><span>${esc(x.title)}${x.artist?`<em>${esc(x.artist)}</em>`:''}</span><small>${x.last?`Last ${+x.last.acc}%${x.last.speed!==100?`, at ${+x.last.speed}% speed`:''}`:x.audio?.length?'With audio':''}</small></button><button data-edit="${esc(x.id)}" aria-expanded="${e}" aria-label="Edit ${esc(x.title)}">Edit</button>${e?`<div class="edit"><div class="fields"><label>Title <input type="text" id="eTitle" value="${esc(x.title)}"></label><label>Artist <input type="text" id="eArtist" value="${esc(x.artist)}"></label><label>Chapter <input type="text" id="eChap" list="chaps" value="${esc(x.chapter)}"></label></div>${x.along?`<div class="fields"><label>Tempo (BPM) <input type="number" id="eBpm" step="0.01" min="30" max="250" value="${+x.along.bpm}"></label></div><p>If the drums run ahead or fall behind, correct the tempo. If the crashes land on the wrong beat, move beat 1.</p><div class="row"><button data-fit>Use this tempo</button><button data-beat>Move beat 1 along</button></div><p id="eMsg" role="status"></p>`:''}<div class="row"><button class="go" data-save>Save</button><button data-del>${sure?'Yes, remove it':'Remove from book'}</button></div></div>`:''}</div>`}).join(''));
+    return`<div class="song"><button data-id="${esc(x.id)}" aria-pressed="${song?.id===x.id}"><span>${esc(x.title)}${x.artist?`<em>${esc(x.artist)}</em>`:''}</span><small>${x.last?`Last ${+x.last.acc}%${x.last.speed!==100?`, at ${+x.last.speed}% speed`:''}${x.last.level&&x.last.level!=='full'&&LEVELS[x.last.level]?', '+LEVELS[x.last.level]:''}`:x.audio?.length?'With audio':''}</small></button><button data-edit="${esc(x.id)}" aria-expanded="${e}" aria-label="Edit ${esc(x.title)}">Edit</button>${e?`<div class="edit"><div class="fields"><label>Title <input type="text" id="eTitle" value="${esc(x.title)}"></label><label>Artist <input type="text" id="eArtist" value="${esc(x.artist)}"></label><label>Chapter <input type="text" id="eChap" list="chaps" value="${esc(x.chapter)}"></label></div>${x.along?`<div class="fields"><label>Tempo (BPM) <input type="number" id="eBpm" step="0.01" min="30" max="250" value="${+x.along.bpm}"></label></div>${x.along.beats?'<p>The tempo of this recording moves, so the drums follow the band. Use this tempo switches to one steady speed instead.</p>':''}<p>If the drums run ahead or fall behind, correct the tempo. If the crashes land on the wrong beat, move beat 1.</p><div class="row"><button data-fit>Use this tempo</button><button data-beat>Move beat 1 along</button></div><p id="eMsg" role="status"></p>`:''}<label class="ly">Words or section cues <textarea id="eWords" rows="6" spellcheck="false" placeholder="One line at a time: the words, the first few words of each part, or just Verse, Chorus, Bridge. Lines that start with a time, such as [00:12.50], are placed for you.">${esc(x.words?.text)}</textarea></label><p>${wordNote(x)}</p><div class="row"><button class="go" data-save>Save</button><button data-time>Time the lines</button><button data-map>Fill in section names</button><button data-del>${sure?'Yes, remove it':'Remove from book'}</button></div></div>`:''}</div>`}).join(''));
   const names=[...Object.keys(by).filter(c=>!fixed.includes(c)).sort(cols),...fixed.filter(c=>by[c]||left.some(b=>b.ch===c))];
-  let h=names.map(c=>ch(c,(by[c]?.length||0)+left.filter(b=>b.ch===c).length,(left.some(b=>b.ch===c)?intro[c]||'':'')+rowsOf(c)+pre(c))).join('');
+  let h=names.map(c=>ch(c,(by[c]?.length||0)+left.filter(b=>b.ch===c).length,(!f&&left.some(b=>b.ch===c)?intro[c]||'':'')+rowsOf(c)+pre(c))).join('');
   if(!h)h='<p>No songs match that search.</p>';
-  if(!book.length)h='<p>Songs you add below are kept here, in chapters.</p>'+h;
+  if(!book.length&&!f)h='<p>Songs you add below are kept here, in chapters.</p>'+h;
   $('list').innerHTML=h;$('chaps').innerHTML=[...new Set(book.map(x=>x.chapter))].sort(cols).map(c=>`<option value="${esc(c)}">`).join('');
 }
 $('find').oninput=list;
@@ -760,12 +921,14 @@ $('list').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;const x=book.find(r=>r.id===(b.dataset.id||b.dataset.edit||editing));
   if(b.dataset.own!=null){ownFor=BUILT[+b.dataset.own];$('ownFile').click();return}
   if(('fit'in b.dataset||'beat'in b.dataset)&&x){
-    const a=x.along,bar=FEEL[a.m].bpb;if('fit'in b.dataset)a.bpm=Math.min(250,Math.max(30,+$('eBpm').value||a.bpm));else a.off=+((a.off+60/a.bpm)%(bar*60/a.bpm)).toFixed(3);
+    const a=x.along,bar=FEEL[a.m].bpb;if('fit'in b.dataset){a.bpm=Math.min(250,Math.max(30,+$('eBpm').value||a.bpm));delete a.beats;delete a.skip}else if(a.beats){a.skip=((a.skip||0)+1)%bar;a.off=a.beats[a.skip]}else a.off=+((a.off+60/a.bpm)%(bar*60/a.bpm)).toFixed(3);
     Object.assign(x,{data:alongTab(a),bpm:a.bpm,shift:a.off});await put(x);if(song.id===x.id)openRec(x);$('eMsg').textContent='fit'in b.dataset?'Refitted at '+a.bpm+' BPM. Close this and press Play to check.':'Beat 1 moved by one beat. Close this and press Play to check.';return}
   if(b.dataset.i!=null){setSong(buildSong(BUILT[+b.dataset.i]));$('songs').close()}
   else if(b.dataset.id&&x){try{openRec(x);$('songs').close()}catch(err){note('That song could not be opened: '+err.message,true)}}
   else if(b.dataset.edit){editing=editing===x.id?null:x.id;sure=false;list();$('eTitle')?.focus()}
-  else if('save'in b.dataset&&x){x.title=$('eTitle').value.trim()||x.title;x.artist=$('eArtist').value.trim();x.chapter=$('eChap').value.trim()||'My songs';closed.delete(x.chapter);editing=null;
+  else if('map'in b.dataset&&x){const e=$('eWords');if(e.value.trim()){e.focus();b.textContent='Clear the box first';return}e.value=(MAPS[x.preset]||ANYMAP).split('|').join('\n');e.focus()}
+  else if('time'in b.dataset&&x){keepWords(x);if(!x.words){$('eWords').focus();return}await put(x);editing=null;startTiming(x)}
+  else if('save'in b.dataset&&x){keepWords(x);if(song.id===x.id){setWords(song,x);stripReset()}x.title=$('eTitle').value.trim()||x.title;x.artist=$('eArtist').value.trim();x.chapter=$('eChap').value.trim()||'My songs';closed.delete(x.chapter);editing=null;
     if(song.id===x.id){song.name=x.title;$('songName').textContent=x.title;if(tabFrom===x.id){$('tTitle').value=x.title;$('tArtist').value=x.artist;$('tChap').value=x.chapter}}note('');await put(x);list()}
   else if('del'in b.dataset&&x){if(!sure){sure=true;b.textContent='Yes, remove it';return}
     sure=false;editing=null;try{await tx(o=>o.delete(x.id))}catch{return note('That song could not be removed.',true)}
@@ -777,7 +940,7 @@ for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest
 $('kit').addEventListener('close',()=>{learn=null;pads()});
 $('play').onclick=toggle;$('watch').onclick=()=>fresher?begin(true):begin(auto);
 $('again').onclick=()=>{$('done').close();begin(false)};$('slower').onclick=()=>{$('done').close();setSpeed(S.speed-10);begin(false)};
-$('speed').oninput=e=>setSpeed(+e.target.value);
+$('speed').oninput=e=>setSpeed(+e.target.value);$('level').onchange=e=>{setLevel(e.target.value);e.target.blur()};
 for(const id of['from','to'])$(id).onchange=()=>{if(playing)pause();fresher=true;tp=range()[0]-.02;song.ev.forEach(e=>e.j=0);st=fresh();hud();ui();say('Press Play to practise this section.')};
 $('pick').onclick=()=>$('file').click();$('pickDir').onclick=()=>$('dir').click();
 if(!('webkitdirectory'in $('dir'))||matchMedia('(hover:none) and (pointer:coarse)').matches)$('pickDir').hidden=$('dirHelp').hidden=true;
@@ -793,8 +956,8 @@ async function restore(f){
   const j=JSON.parse(await f.text());if(j.app!=='drum-highway'||!Array.isArray(j.songs))throw Error('not a song book backup');let n=0;
   for(const q of j.songs){
     const x={id:String(q.id),key:String(q.key||''),title:String(q.title),artist:String(q.artist||''),chapter:String(q.chapter||'My songs'),kind:q.kind,data:q.kind==='midi'?unb64(q.data):String(q.data),bpm:+q.bpm||100,bpb:+q.bpb||4,shift:+q.shift||0,added:+q.added||Date.now(),audio:book.find(b=>b.id===q.id)?.audio||[]};
-    if(q.preset)x.preset=String(q.preset);if(q.along&&FEEL[q.along.m])x.along={m:+q.along.m,bpm:+q.along.bpm||100,off:+q.along.off||0,dur:+q.along.dur||60,rms:(q.along.rms||[]).map(Number)};
-    if(q.last)x.last={acc:+q.last.acc||0,speed:+q.last.speed||100};parseRec(x);await put(x);n++}
+    if(q.preset)x.preset=String(q.preset);if(q.words?.text)x.words={text:String(q.words.text),times:Array.isArray(q.words.times)?q.words.times.map(t=>t==null?null:+t):null};if(q.along&&FEEL[q.along.m])x.along={m:+q.along.m,bpm:+q.along.bpm||100,off:+q.along.off||0,dur:+q.along.dur||60,rms:(q.along.rms||[]).map(Number),...(Array.isArray(q.along.beats)&&q.along.beats.length>8?{beats:q.along.beats.map(Number),skip:+q.along.skip||0}:{})};
+    if(q.last)x.last={acc:+q.last.acc||0,speed:+q.last.speed||100,level:LEVELS[q.last.level]?q.last.level:'full'};parseRec(x);await put(x);n++}
   return n;
 }
 async function addFiles(files,folder){
@@ -837,7 +1000,7 @@ async function take(e,folder){
 }
 async function along(e,o,say1){
   const f=e.target.files[0];e.target.value='';if(!f)return;say1('Listening to '+f.name+'. This can take a few seconds.');await new Promise(q=>setTimeout(q,60));
-  try{const x=await makeAlong(f,o);openRec(x);say1(`${x.title} is ready at ${x.bpm} BPM, in ${x.chapter}. Close this and press Play. If the drums and the song don't line up, press Edit beside it.`)}
+  try{const x=await makeAlong(f,o);openRec(x);say1(`${x.title} is ready at ${x.along.beats?'around ':''}${x.bpm} BPM, in ${x.chapter}. Close this and press Play. If the drums and the song don't line up, press Edit beside it.`)}
   catch{say1('That file could not be read. Use an MP3, M4A or WAV file you own. Files locked by a streaming app will not work.',true)}
 }
 $('anyBtn').onclick=()=>$('anyFile').click();
@@ -865,12 +1028,12 @@ $('backup').onclick=()=>{
   a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download=`drum-song-book-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);
 };
 $('lat').onchange=e=>{S.lat=+e.target.value||0;save()};$('look').oninput=e=>{S.look=+e.target.value;save()};
-for(const[id,k]of[['oClick','click'],['oGuide','guide'],['oBack','back'],['oKit','kit'],['oLeft','left']]){$(id).checked=S[k];$(id).onchange=e=>{S[k]=e.target.checked;save();if(k==='left')size()}}
+for(const[id,k]of[['oWords','words'],['oClick','click'],['oGuide','guide'],['oBack','back'],['oKit','kit'],['oLeft','left']]){$(id).checked=S[k];$(id).onchange=e=>{S[k]=e.target.checked;save();if(k==='left')size();if(k==='words')stripReset()}}
 $('lat').value=S.lat;$('look').value=S.look;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){pause();say('Paused. Enter or Play to carry on.')}});
 const ro=new ResizeObserver(size);ro.observe(cv);
 const mine=store.get('tab',null),cur=store.get('cur',mine?{tab:1}:{});
-setSpeed(S.speed);pads();
+setSpeed(S.speed);if(!LEVELS[S.level])S.level='full';$('level').value=S.level;pads();
 const tabSong=()=>Object.assign(parseTab(mine.text,mine.bpm,mine.bpb),{name:'My tab',tab:mine.text,bpm:mine.bpm,bpb:mine.bpb});
 if(cur.tab&&mine)setSong(tabSong());else{const k=store.get('cur',null);setSong(buildSong(BUILT.find(b=>b.name===cur.b)||BUILT[1]));if(k)store.set('cur',k)}
 tx(o=>o.getAll()).then(all=>{book=all.concat(book.filter(b=>!all.some(x=>x.id===b.id)));const x=cur.id&&book.find(b=>b.id===cur.id);if(x&&fresher&&!playing&&!song.id)openRec(x);else list()}).catch(()=>note('This browser is not letting the book save songs, so anything you add lasts until you close this.',true));
