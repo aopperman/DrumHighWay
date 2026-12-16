@@ -714,8 +714,9 @@ const LV=['Light','Steady','Full','Biggest'];
 function fit(el,max){el.style.fontSize=max+'px';const w=el.clientWidth,n=el.scrollWidth;if(n>w)el.style.fontSize=Math.max(12,Math.floor(max*w/n*10)/10)+'px'}
 const lineText=l=>l?l.y.map(q=>q.x+(q.end?' ':'')).join('').trim():'';
 function stripReset(){li=-2;si=-1;bi=-2;di=-1;$('strip').classList.toggle('none',!timing&&(!S.words||!song?.lines));$('tapBtn').hidden=!timing}
+const heldAt=t=>playing?Math.max(start,Math.min(t,stop-.002)):Math.max(0,t); // stay inside the bars being practised
 function place(t){
-  const B=song.bars,q=playing&&t<start?start:Math.max(t,0);let b=bi>=0&&B[bi]<=q+.001?bi:0;while(b+1<B.length&&B[b+1]<=q+.001)b++;
+  const B=song.bars,q=heldAt(t);let b=bi>=0&&B[bi]<=q+.001?bi:0;while(b+1<B.length&&B[b+1]<=q+.001)b++;
   if(b!==bi){bi=b;$('bar1').textContent=`Bar ${b+1} of ${B.length}`;
     let p=song.part?.(b)||'';if(song.lv){const L=song.lv;let k=b+1;while(k<L.length&&L[k]===L[b])k++;const nm=v=>v<0?'Rest':LV[v];p=nm(L[b])+(k<L.length-1&&k-b<=4?`, ${nm(L[k]).toLowerCase()} in ${k-b}`:'')}
     const lab=song.lines&&song.lines[li]?.lab;$('part').textContent=lab||p;
@@ -773,7 +774,7 @@ function measures(sg){ // each bar as groups of beats holding chords and rests
   const len=k=>k+1<B.length?B[k+1].t-B[k].t:(sg.dur-B[k].t||.5),by=B.map(()=>[]);let k=0;
   sg.ev.forEach((e,i)=>{while(k+1<B.length&&B[k+1].t<=e.t+.004)k++;let f=(e.t-B[k].t)/len(k),q=k;if(f>.92&&k+1<B.length){q=k+1;f=0}by[q].push({i,e,f:Math.max(0,Math.min(.99,f))})});
   out.forEach((m,bi)=>{
-    const mt=sg.met?.[bi],n=m.ids.length;m.g=[];
+    const mt=sg.met?.[bi],n=m.ids.length;m.g=[];m.bt=m.ids.map(i=>B[i].t);
     const comp=sg.sway||mt?.d===8&&n%3===0&&n>=3;m.sig=sg.sway?[n*3,8]:comp?[n,8]:[n,4];
     const per=!sg.sway&&comp?3:1;
     for(let a=0;a<n;a+=per){
@@ -789,6 +790,7 @@ function measures(sg){ // each bar as groups of beats holding chords and rests
   });
   return out;
 }
+const PAD=12; // bar line to beat 1
 function engrave(width){
   const M=measures(song),syl=song.lines&&!song.cues?song.lines.flatMap(l=>l.y):[];
   M.forEach(m=>m.sy=syl.filter(q=>q.t>=m.t-.001&&q.t<m.e-.001));
@@ -804,12 +806,13 @@ function engrave(width){
     for(let i=0;i<5;i++)g+=`<path d="M1 ${Y0+i*SP}H${NN(xe)}" stroke="#8b7f7d" stroke-width="1"/>`;
     g+=`<rect x="9" y="${Y0+SP}" width="3.6" height="${2*SP}"/><rect x="15.5" y="${Y0+SP}" width="3.6" height="${2*SP}"/><text x="1" y="${Y0-8}" font-size="12" fill="#6d6160">${a+1}</text>`;
     row.forEach((m,j)=>{
-      const bi=a+j,xb=x0+bw*j,fx=f=>xb+15+f*(bw-21);barAt[bi]={ri,xb,bw,a:xb+15,w:bw-21,t:m.t,e:m.e};
+      const bi=a+j,xb=x0+bw*j,fl=Math.max(0,...m.g.flatMap(G1=>G1.it.length?G1.it.map(it=>G1.a+it.q/G1.div*G1.w):[G1.a])),nw=Math.min(bw,(bw-PAD-9)/(fl||.01)),fx=f=>xb+PAD+f*nw;
+      barAt[bi]={ri,xb,bw,w:nw,fl,bt:m.bt.length?m.bt:[m.t],t:m.t,e:m.e};
       const sg=m.sig.join('/');if(sg!==old){const sx=j===0?x0-13:xb+2;if(j===0)g+=`<g font-family="Barlow,system-ui,sans-serif" font-weight="600" font-size="21" text-anchor="middle"><text x="${sx}" y="${Y0+2*SP-1.5}">${m.sig[0]}</text><text x="${sx}" y="${Y0+4*SP-1}">${m.sig[1]}</text></g>`;else tx+=`<text x="${NN(sx)}" y="${Y0-14}" font-size="13" font-weight="600">${sg}</text>`;old=sg}
       bg+=`<rect class="bg" data-b="${bi}" x="${NN(xb)}" y="${Y0-8}" width="${NN(bw)}" height="${4*SP+16}" fill="transparent"/>`;
       g+=`<path d="M${NN(xb+bw)} ${Y0}V${hy}" stroke="#1d1718" stroke-width="${bi===M.length-1?3:1.2}"/>`;
       for(const c of cue)if(c.t>=m.t-.12&&c.t<m.e-.12){const w=lineText(c);tx+=`<text x="${NN(fx(Math.max(0,(c.t-m.t)/(m.e-m.t))))}" y="14" font-size="14" font-weight="600" fill="#a3243c">${esc(w.length>26?w.slice(0,25)+'…':w)}</text>`}
-      for(const q of m.sy){const wd=wide(q.x+(q.end?'':'-'))+1,xx=Math.max(fx((q.t-m.t)/(m.e-m.t)),lx+wd/2+3);lx=xx+wd/2;tx+=`<text x="${NN(xx)}" y="${hy+32+cd}" font-size="14" text-anchor="middle">${esc(q.x)}${q.end?'':'-'}</text>`}
+      for(const q of m.sy){let wd=wide(q.x+(q.end?'':'-'))+1,xx=Math.max(fx((q.t-m.t)/(m.e-m.t)),lx+wd/2+3);xx=Math.min(xx,avail-wd/2-1);lx=xx+wd/2;tx+=`<text x="${NN(xx)}" y="${hy+32+cd}" font-size="14" text-anchor="middle">${esc(q.x)}${q.end?'':'-'}</text>`}
       if(m.empty){g+=rest(1,xb+bw/2,ml);return}
       for(let z=0;z<m.g.length;z++){
         const G1=m.g[z],gx=q=>fx(G1.a+q/G1.div*G1.w);
@@ -869,14 +872,19 @@ function drawSheet(width){
   $('howBtn').onclick=openHow;$('oColour').onchange=e=>{S.colour=e.target.checked;save();const y=$('sheet').scrollTop;drawSheet();$('sheet').scrollTop=y};$('oPin').onchange=e=>{S.pin=e.target.checked;save();drawKey()};
   const pb=$('print');if(pb)pb.onclick=()=>{if(playing)pause();drawSheet(700);setTimeout(()=>{window.print();setTimeout(()=>drawSheet(),300)},60)};
 }
+function lineAt(B,q){ // x of the moving line: on every note in time, then straight on through the bar line to the next beat 1
+  const T=B.bt,n=T.length;let k=0;while(k+1<n&&T[k+1]<=q)k++;const e=T[k+1]??B.e,f=Math.max(0,Math.min(1,(k+(q-T[k])/((e-T[k])||1))/n));
+  return B.xb+PAD+(f<=B.fl?f*B.w:B.fl*B.w+(f-B.fl)/(1-B.fl)*(B.bw-B.fl*B.w));
+}
 function sheetTick(t){
   if(!S.sheet)return;if(sheetFor!==song.ev)drawSheet();if(!barAt.length)return;
-  const q=playing&&t<start?start:Math.max(0,t),b=Math.min(barAt.length-1,Math.max(0,bi)),B=barAt[b],P=$('paper');
+  const q=heldAt(t),P=$('paper');let b=Math.min(barAt.length-1,Math.max(0,bi)),B=barAt[b],x=lineAt(B,q);const ov=x-B.xb-B.bw;
+  if(ov>=0){if(barAt[b+1]&&B.e<(stop||song.dur)-.01){B=barAt[++b];x=B.xb+ov}else x=B.xb+B.bw}
   if(b!==curBar){P.querySelector('.bg.hot')?.classList.remove('hot');P.querySelector(`.bg[data-b="${b}"]`)?.classList.add('hot');curBar=b}
   if(B.ri!==curRow){for(const x of P.querySelectorAll('.ph'))x.setAttribute('visibility','hidden');curRow=B.ri;const R=P.querySelector(`.row[data-r="${B.ri}"]`);R.querySelector('.ph').setAttribute('visibility','visible');
     if(playing||!fresher){const top=R.offsetTop-$('sheet').offsetTop-4-(S.pin?$('key').offsetHeight:0);$('sheet').scrollTo({top,behavior:calm?'auto':'smooth'})}}
   for(const k of keyEl){const o=flash[k[0]]>0;if(o!==k[2]){k[2]=o;k[1].classList.toggle('lit',o)}}
-  const x=B.a+Math.max(0,Math.min(1,(q-B.t)/(B.e-B.t)))*B.w;P.querySelector(`.row[data-r="${B.ri}"] .ph`).setAttribute('transform',`translate(${x.toFixed(1)} 0)`);
+  P.querySelector(`.row[data-r="${B.ri}"] .ph`).setAttribute('transform',`translate(${x.toFixed(2)} 0)`);
   for(const e of song.ev){if(e.t>t+1&&!e.jj)break;const j=e.j===9?0:e.j;if(e.jj!==j&&e.el){e.el.setAttribute('class',j===1&&!auto?'n ok':j===2?'n no':'n');e.jj=j}}
 }
 function setSheet(on){S.sheet=on;save();$('sheet').hidden=!on;$('sheetBtn').setAttribute('aria-pressed',on);size();if(on){sheetFor=null;$('sheet').scrollTop=0}}
