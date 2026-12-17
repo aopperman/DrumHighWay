@@ -1053,7 +1053,7 @@ cv.addEventListener('pointerdown',e=>{
   let best=null,bd=1.3;G.pads.forEach((p,l)=>{const d=l===KICK?Math.hypot((x-p.x)/(p.r*1.15),(y-p.y-p.r*.9)/(p.r*2)):Math.hypot((x-p.x)/p.r,(y-p.y)/(p.r*FLAT));if(d<bd){bd=d;best=l}});
   if(best!=null)strike(best,at);
 });
-let learn=null,ma=null;
+let learn=null,ma=null,asking=false;
 let seen=0,heard='',other=0;
 // ports a device offers by itself, which are not a drum module
 const BUILTIN=/^(network )?session\b|network|musical typing|virtual|iac driver|midi through|bluetooth/i;
@@ -1079,8 +1079,13 @@ function padHit(n,v,e,from){
   const n0=performance.now(),ts=Math.abs((+e.timeStamp||0)-n0)<500?+e.timeStamp:n0;
   if(l!=null)strike(l,ts/1000,{sound:S.kit,v:.3+.7*v/127});
 }
+let hooking=0;
+function changed(){if(!hooking)hooking=setTimeout(()=>{hooking=0;hook()},400)} // some browsers announce a change each time a port is touched, so look at most every 0.4 s
+const tied=new Map;
 function hook(){
-  const all=[];for(const i of ma.inputs.values()){if(i.state==='disconnected')continue;i.onmidimessage=onMidi;try{i.open?.()?.catch?.(()=>{})}catch{}all.push(label(i))}
+  const all=[],ids=new Set;
+  for(const i of ma.inputs.values()){const id=i.id||label(i);if(i.state==='disconnected')continue;ids.add(id);if(tied.get(id)!==i||!i.onmidimessage){tied.set(id,i);i.onmidimessage=onMidi}all.push(label(i))}
+  for(const id of[...tied.keys()])if(!ids.has(id))tied.delete(id);
   const kit=all.filter(n=>!BUILTIN.test(n)),m=$('midiMsg');if(!all.length)seen=0;m.className='';
   m.textContent=seen?`Your kit is working${heard?' through '+heard:''}. Close this, choose a song and press Play.${S.kit?'':' The drum sounds come from the module. To hear them from this device, tick Make drum sounds for my kit, further down.'}`
     :kit.length?`Found ${kit.join(', ')}. Now hit a pad to check it.`
@@ -1091,8 +1096,11 @@ function hook(){
 $('midi').onclick=async()=>{
   const bad=t=>{$('midiMsg').className='err';$('midiMsg').textContent=t};audio();
   if(!navigator.requestMIDIAccess)return bad('This browser cannot read MIDI. On an iPad or iPhone, open the web address of this page in the free MIDIWeb Browser app. Otherwise use Chrome or Edge on a computer, or Chrome on Android with a USB adapter.');
-  try{ma=await navigator.requestMIDIAccess();ma.onstatechange=hook;if(!seen)$('last').textContent='';hook()}
-  catch{bad('MIDI access was blocked. If you are viewing this inside Claude, open the downloaded drum-highway.html file directly in Chrome or Edge and allow MIDI when asked.')}
+  if(asking)return;asking=true;$('midiMsg').className='';$('midiMsg').textContent='Looking for your kit. If this device asks to use MIDI, allow it.';
+  const slow=setTimeout(()=>{asking=false;$('midiMsg').textContent='Still no answer from this device. Close the app completely, plug the module in and switch it on, then open this page and try again.'},8000);
+  try{ma=await navigator.requestMIDIAccess();clearTimeout(slow);ma.onstatechange=changed;if(!seen)$('last').textContent='';hook()}
+  catch{clearTimeout(slow);bad('MIDI access was blocked. If you are viewing this inside Claude, open your Drum highway website instead and allow MIDI when asked.')}
+  asking=false;
 };
 function pads(){
   $('map').innerHTML=LANES.map((L,i)=>`<label><input type="checkbox" id="on${i}" data-on="${i}" ${S.on[i]?'checked':''}><i style="background:${L.c}"></i>${L.n}</label><span>${learn===i?'Hit the pad now':'Notes '+(Object.keys(S.map).filter(n=>S.map[n]===i).join(', ')||'none')}</span><button id="ln${i}" data-learn="${i}">${learn===i?'Cancel':'Learn'}</button>`).join('');
