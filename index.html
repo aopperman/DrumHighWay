@@ -162,7 +162,7 @@ input[type=text],input[type=search]{width:100%;min-height:44px;border-radius:10p
     <datalist id="chaps"></datalist>
   </section>
   <section><h3>Add songs</h3>
-    <p>Choose .mid files, Clone Hero charts or .txt drum tabs. Audio with the same file name is added to the song and plays along.</p>
+    <p>Choose a song pack (.drums), .mid files, Clone Hero charts or .txt drum tabs. Audio with the same file name is added to the song and plays along.</p>
     <div class="row"><button id="pick" class="go">Choose files</button><button id="pickDir">Add a folder</button><input id="file" type="file" multiple hidden><input id="dir" type="file" webkitdirectory multiple hidden></div>
     <p id="dirHelp">Adding a folder turns each folder inside it into a chapter. Add the same folder again later to pick up new songs.</p>
     <p id="fileMsg" role="status"></p>
@@ -1238,17 +1238,32 @@ async function readTune(f){
   const t=await f.text(),h=k=>t.match(new RegExp('^\\s*'+k+'\\s*[:=]\\s*(.+)$','im'))?.[1].trim(),n=(v,d,a,b)=>Math.min(b,Math.max(a,parseFloat(v)||d));
   return{kind:'tab',data:t.split(/\r?\n/).filter(l=>!/^\s*(title|artist|bpm|tempo|beats)\s*[:=]/i.test(l)).join('\n').trim(),bpm:n(h('bpm')||h('tempo'),100,30,300),bpb:n(h('beats'),4,2,12),title:h('title'),artist:h('artist')};
 }
+async function keep(q,audio){ // one song from a backup or a song pack
+  const old=book.find(b=>b.id===String(q.id)),x={id:String(q.id),key:String(q.key||''),title:String(q.title),artist:String(q.artist||''),chapter:String(q.chapter||'My songs'),kind:q.kind,data:q.kind==='midi'?unb64(q.data):String(q.data),bpm:+q.bpm||100,bpb:+q.bpb||4,shift:+q.shift||0,added:+q.added||Date.now(),audio:audio||old?.audio||[]};
+  if(q.preset)x.preset=String(q.preset);if(q.words?.text)x.words={text:String(q.words.text),times:Array.isArray(q.words.times)?q.words.times.map(t=>t==null?null:+t):null};if(q.along&&FEEL[q.along.m])x.along={m:+q.along.m,bpm:+q.along.bpm||100,off:+q.along.off||0,dur:+q.along.dur||60,rms:(q.along.rms||[]).map(Number),...(Array.isArray(q.along.beats)&&q.along.beats.length>8?{beats:q.along.beats.map(Number),skip:+q.along.skip||0}:{})};
+  if(q.last)x.last={acc:+q.last.acc||0,speed:+q.last.speed||100,level:LEVELS[q.last.level]?q.last.level:'full'};
+  if(audio&&old){if(old.words)x.words=old.words;if(old.last)x.last=old.last} // opening a pack again keeps your own words and results
+  if(audio&&x.preset&&!old){const p=book.find(b=>b.preset===x.preset);if(p){x.id=p.id;if(p.words)x.words=p.words}}
+  parseRec(x);return put(x);
+}
 async function restore(f){
   const j=JSON.parse(await f.text());if(j.app!=='drum-highway'||!Array.isArray(j.songs))throw Error('not a song book backup');let n=0;
-  for(const q of j.songs){
-    const x={id:String(q.id),key:String(q.key||''),title:String(q.title),artist:String(q.artist||''),chapter:String(q.chapter||'My songs'),kind:q.kind,data:q.kind==='midi'?unb64(q.data):String(q.data),bpm:+q.bpm||100,bpb:+q.bpb||4,shift:+q.shift||0,added:+q.added||Date.now(),audio:book.find(b=>b.id===q.id)?.audio||[]};
-    if(q.preset)x.preset=String(q.preset);if(q.words?.text)x.words={text:String(q.words.text),times:Array.isArray(q.words.times)?q.words.times.map(t=>t==null?null:+t):null};if(q.along&&FEEL[q.along.m])x.along={m:+q.along.m,bpm:+q.along.bpm||100,off:+q.along.off||0,dur:+q.along.dur||60,rms:(q.along.rms||[]).map(Number),...(Array.isArray(q.along.beats)&&q.along.beats.length>8?{beats:q.along.beats.map(Number),skip:+q.along.skip||0}:{})};
-    if(q.last)x.last={acc:+q.last.acc||0,speed:+q.last.speed||100,level:LEVELS[q.last.level]?q.last.level:'full'};parseRec(x);await put(x);n++}
+  for(const q of j.songs){await keep(q);n++}
   return n;
 }
+const PACK='DRUMPACK1\n';
+async function unpack(f,say1){ // PACK, the length of the list as 10 digits, the list, then the recordings one after another
+  const at=PACK.length+10,h=await f.slice(0,at).text(),n=+h.slice(PACK.length);if(!h.startsWith(PACK)||!(n>0&&n<5e7))throw Error('not a song pack');
+  const j=JSON.parse(await f.slice(at,at+n).text());let p=at+n,done=0;if(!Array.isArray(j.songs))throw Error('not a song pack');
+  if(p+j.songs.reduce((q,x)=>q+(+x.size||0),0)>f.size)throw Error('only part of it has downloaded, so wait for it to finish and try again');
+  for(const q of j.songs){const z=+q.size||0;say1(`Adding ${done+1} of ${j.songs.length}: ${q.title}`);const d=await f.slice(p,p+z).arrayBuffer();p+=z;
+    if(!await keep(q,z?[new File([d],String(q.file||'song.mp3'),{type:String(q.type||'audio/mpeg')})]:null))throw Error(`stopped after ${done} songs because this device is out of space`);done++}
+  return done;
+}
 async function addFiles(files,folder){
-  const dirs={},added=[],bad=[];let restored=0;
-  for(const f of files){if(f.name.startsWith('.'))continue;const p=(f.webkitRelativePath||f.name).split('/');p.pop();(dirs[p.join('/')]=dirs[p.join('/')]||{p,f:[]}).f.push(f)}
+  const dirs={},added=[],bad=[];let restored=0,packed=0;
+  for(const f of files)if(/\.drums$/i.test(f.name))try{packed+=await unpack(f,t=>$('fileMsg').textContent=t)}catch(e){bad.push(f.name+' ('+(e.message||'unreadable')+')')}
+  for(const f of files){if(f.name.startsWith('.')||/\.drums$/i.test(f.name))continue;const p=(f.webkitRelativePath||f.name).split('/');p.pop();(dirs[p.join('/')]=dirs[p.join('/')]||{p,f:[]}).f.push(f)}
   for(const{p,f}of Object.values(dirs)){
     for(const j of f.filter(x=>/\.json$/i.test(x.name)))try{restored+=await restore(j)}catch{if(!folder)bad.push(j.name+' (not a song book backup)')}
     const audio=f.filter(x=>isAudio(x.name)&&!/^preview\./i.test(x.name)),game=f.find(x=>/^notes\.(chart|mid)$/i.test(x.name));
@@ -1267,7 +1282,7 @@ async function addFiles(files,folder){
       await put(x);added.push(x);
     }
   }
-  return{added,bad,restored};
+  return{added,bad,restored,packed};
 }
 async function take(e,folder){
   const fs=[...e.target.files],m=$('fileMsg');e.target.value='';if(!fs.length)return;m.className='';m.textContent='Adding…';note('');
@@ -1276,6 +1291,7 @@ async function take(e,folder){
     if(q.audio)t.push(q.kept?`Audio saved with ${song.name}.`:`Audio added to ${song.name} for now. Save the song to your book first to keep them together.`);
     else{
       if(q.added.length)t.push(q.added.length===1?`Added ${q.added[0].title} to ${q.added[0].chapter}. Close this and press Play.`:`Added ${q.added.length} songs to your book.`);
+      if(q.packed)t.push(`Added ${q.packed} ${q.packed===1?'song':'songs'} with the music. Scroll up to find them, tap one, then press Play.`);
       if(q.restored)t.push(`Restored ${q.restored} ${q.restored===1?'song':'songs'} from the backup.`);
       if(q.bad.length){m.className='err';t.push('Could not add '+q.bad.slice(0,5).join(', ')+(q.bad.length>5?` and ${q.bad.length-5} more`:'')+'.')}
       if(!t.length){m.className='err';t.push('No songs found there. Look for .mid, .chart or .txt tab files.')}
