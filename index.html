@@ -197,7 +197,7 @@ input[type=text],input[type=search]{width:100%;min-height:44px;border-radius:10p
     <p id="last"></p>
   </section>
   <section><h3>Pads</h3>
-    <p>Set up for the Alesis Nitro Max, with its factory note numbers. If a pad lights the wrong drum, press Learn and hit that pad. Untick a drum to leave it out while you learn.</p>
+    <p>Set up for the Alesis Nitro, with its factory note numbers. If a pad lights the wrong drum, press Learn and hit that pad. Untick a drum to leave it out while you learn.</p>
     <div class="map" id="map"></div>
     <div class="row"><button id="resetMap">Reset pads</button></div>
   </section>
@@ -687,7 +687,7 @@ function end(){
   const key=(song.id||song.name)+'|'+S.speed+(S.level==='full'?'':'|'+S.level),best=store.get('best',{}),old=best[key]||0;if(st.score>old){best[key]=st.score;store.set('best',best)}
   $('dTitle').textContent=song.name+(S.level==='full'?'':', '+LEVELS[S.level]);$('dAcc').textContent=acc+'%';
   $('dSum').textContent=`${st.perfect} perfect, ${st.good} good, ${st.miss} missed, ${st.extra} extra hits. Longest streak ${st.best}. Score ${st.score.toLocaleString('en')}${st.score>old?', your best at this speed and level.':'. Best '+old.toLocaleString('en')+'.'}`;
-  $('dRows').innerHTML=LANES.map((L,i)=>{const[h,n]=st.lane[i];if(!n)return'';const p=Math.round(100*h/n);return`<span>${L.n}</span><div><i style="width:${p}%;background:${L.c}"></i></div><span>${p}%</span>`}).join('');
+  $('dRows').innerHTML=[...ROAD,KICK].map(i=>{const L=LANES[i],[h,n]=st.lane[i];if(!n)return'';const p=Math.round(100*h/n);return`<span>${L.n}</span><div><i style="width:${p}%;background:${L.c}"></i></div><span>${p}%</span>`}).join('');
   const d=[...st.d].sort((a,b)=>a-b),med=d.length>7?Math.round(d[d.length>>1]*1000):0;$('dLate').hidden=Math.abs(med)<12;
   $('dLateT').textContent=`You land about ${Math.abs(med)} ms ${med>0?'late':'early'}. If it felt on the beat, that is the connection's delay, not you.`;
   $('dFix').onclick=()=>{S.lat+=med;$('lat').value=S.lat;save();$('dLate').hidden=true};
@@ -902,7 +902,7 @@ let pw=0;const so=new ResizeObserver(()=>{const w=$('paper').clientWidth;if(w&&w
 
 /* ---------- drawing ---------- */
 const cv=$('cv'),g=cv.getContext('2d');let W=0,H=0,bgc,G={};
-// Nitro Max from the drum stool: x and y as a share of the kit area, r as a share of its height
+// Nitro from the drum stool: x and y as a share of the kit area, r as a share of its height
 const KIT=[{x:.1,y:.46,r:.165},{x:.25,y:.16,r:.165},{x:.325,y:.7,r:.165},{x:.415,y:.3,r:.14},{x:.6,y:.3,r:.14},{x:.775,y:.16,r:.165},{x:.875,y:.56,r:.14},{x:.555,y:.64,r:.105}],FLAT=.62,ZB=-.018;
 function size(){
   const r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;if(!W||!H)return;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);
@@ -923,7 +923,8 @@ function size(){
   rack(b);
 }
 function pt(u,z){const p=1/(1+G.K*z);return{x:G.cx+u*p,y:G.vy+(G.yh-G.vy)*p,p}}
-const slot=l=>S.left?6-l:l,ux=l=>(slot(l)+.5-3.5)*G.lw;
+// highway, left to right: hi-hat, snare, crash, tom 1, tom 2, tom 3, ride
+const ROAD=[0,2,1,3,4,6,5],slot=l=>S.left?6-ROAD.indexOf(l):ROAD.indexOf(l),laneAt=s=>ROAD[S.left?6-s:s],ux=l=>(slot(l)+.5-3.5)*G.lw;
 function wire(b,l){const p=G.pads[l],x=G.cx+ux(l),y=G.yh+G.lw*.17,e=p.y-p.r*FLAT,m=Math.max(14,(e-y)*.55);b.beginPath();b.moveTo(x,y);b.bezierCurveTo(x,y+m,p.x,e-m,p.x,Math.max(e,y));b.lineTo(p.x,p.y)}
 function rack(b){
   const at=(x,y)=>[G.cx+((S.left?1-x:x)-.5)*G.kw,G.ky+y*G.kh],t=G.u*.034;
@@ -1045,11 +1046,11 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase(),i=KEYS.indexOf(k);
   if(k==='enter'&&!e.target.matches('button')){e.preventDefault();if(!e.repeat)toggle()}
   else if(k===' '&&(playing||!e.target.matches('button'))){e.preventDefault();if(!e.repeat)strike(7,e.timeStamp/1000)}
-  else if(k.length===1&&i>=0){e.preventDefault();if(!e.repeat)strike(S.left?6-i:i,e.timeStamp/1000)}
+  else if(k.length===1&&i>=0){e.preventDefault();if(!e.repeat)strike(laneAt(i),e.timeStamp/1000)}
 });
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,at=e.timeStamp/1000;if(y<G.yh-G.lw*.6)return;e.preventDefault();
-  if(y<G.yh+G.lw*.25&&y<G.ky+G.kh*.05){const s=Math.floor((x-G.cx)/G.lw+3.5);if(s>=0&&s<7)strike(S.left?6-s:s,at);return}
+  if(y<G.yh+G.lw*.25&&y<G.ky+G.kh*.05){const s=Math.floor((x-G.cx)/G.lw+3.5);if(s>=0&&s<7)strike(laneAt(s),at);return}
   let best=null,bd=1.3;G.pads.forEach((p,l)=>{const d=l===KICK?Math.hypot((x-p.x)/(p.r*1.15),(y-p.y-p.r*.9)/(p.r*2)):Math.hypot((x-p.x)/p.r,(y-p.y)/(p.r*FLAT));if(d<bd){bd=d;best=l}});
   if(best!=null)strike(best,at);
 });
@@ -1103,7 +1104,7 @@ $('midi').onclick=async()=>{
   asking=false;
 };
 function pads(){
-  $('map').innerHTML=LANES.map((L,i)=>`<label><input type="checkbox" id="on${i}" data-on="${i}" ${S.on[i]?'checked':''}><i style="background:${L.c}"></i>${L.n}</label><span>${learn===i?'Hit the pad now':'Notes '+(Object.keys(S.map).filter(n=>S.map[n]===i).join(', ')||'none')}</span><button id="ln${i}" data-learn="${i}">${learn===i?'Cancel':'Learn'}</button>`).join('');
+  $('map').innerHTML=[...ROAD,KICK].map(i=>{const L=LANES[i];return`<label><input type="checkbox" id="on${i}" data-on="${i}" ${S.on[i]?'checked':''}><i style="background:${L.c}"></i>${L.n}</label><span>${learn===i?'Hit the pad now':'Notes '+(Object.keys(S.map).filter(n=>S.map[n]===i).join(', ')||'none')}</span><button id="ln${i}" data-learn="${i}">${learn===i?'Cancel':'Learn'}</button>`}).join('');
 }
 $('map').onclick=e=>{const b=e.target.closest('[data-learn]');if(b){const i=+b.dataset.learn;learn=learn===i?null:i;pads();$('ln'+i).focus()}};
 $('map').onchange=e=>{if(e.target.dataset.on){S.on[+e.target.dataset.on]=e.target.checked;save()}};
