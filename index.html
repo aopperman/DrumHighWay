@@ -20,6 +20,7 @@ button.go:hover{background:#fff}
 input[type=range]{accent-color:var(--cream);width:100%;height:44px;margin:0}
 input[type=checkbox]{accent-color:var(--cream);width:22px;height:22px;margin:0;flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#map label.hit{animation:hit .5s}@keyframes hit{0%{background:#ffd23f;color:#2a0610;box-shadow:0 0 0 5px #ffd23f}100%{background:transparent;box-shadow:0 0 0 5px transparent}}
 </style></head><body>
 
 <style>
@@ -29,6 +30,7 @@ header h1{margin-right:auto}#level{flex:none}@media(max-width:940px){header h1{p
 .speed{display:flex;align-items:center;gap:8px;flex:1 1 150px;max-width:360px}
 .speed input{flex:1 1 60px;width:60px}.speed output{flex:none;width:3em;text-align:right;font-weight:600}
 @media(max-width:560px){header h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}header{padding:8px 16px;gap:6px 8px}header button{padding:0 11px}.speed{flex:1 1 180px}#songBtn{flex:1 0 100%;max-width:none}.speed{max-width:none}#play,#watch,#kitBtn,#sheetBtn{flex:1 1 64px;padding:0 6px}}
+#map label.hit{animation:hit .5s}@keyframes hit{0%{background:#ffd23f;color:#2a0610;box-shadow:0 0 0 5px #ffd23f}100%{background:transparent;box-shadow:0 0 0 5px transparent}}
 </style>
 <header>
   <h1>Drum highway</h1>
@@ -50,6 +52,7 @@ header h1{margin-right:auto}#level{flex:none}@media(max-width:940px){header h1{p
 #l2{font-size:16px;color:var(--soft);height:23px;line-height:23px}
 #strip.none #l1,#strip.none #l2{display:none}
 #tapBtn{justify-self:center;min-width:min(100%,340px);min-height:60px;margin-top:4px;touch-action:manipulation}
+#map label.hit{animation:hit .5s}@keyframes hit{0%{background:#ffd23f;color:#2a0610;box-shadow:0 0 0 5px #ffd23f}100%{background:transparent;box-shadow:0 0 0 5px transparent}}
 </style>
 <div id="strip" class="none"><div id="pos"><span id="dots"></span><span id="bar1"></span><span id="part"></span></div><p id="l1"></p><p id="l2"></p><button id="tapBtn" class="go" hidden>Tap as this line starts</button></div>
 <style>
@@ -62,6 +65,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #bar{position:absolute;left:0;top:0;height:4px;width:0;background:var(--cream)}
 #msg{position:absolute;left:0;right:0;margin:auto;width:fit-content;top:24%;background:var(--deep);padding:12px 18px;border-radius:12px;text-align:center;max-width:min(88%,400px);pointer-events:none}
 #msg[hidden]{display:none}
+#map label.hit{animation:hit .5s}@keyframes hit{0%{background:#ffd23f;color:#2a0610;box-shadow:0 0 0 5px #ffd23f}100%{background:transparent;box-shadow:0 0 0 5px transparent}}
 </style>
 <style>
 main{display:flex;flex-direction:column}
@@ -88,6 +92,7 @@ main{display:flex;flex-direction:column}
 #paper .hot{fill:#ffe7b0}#paper .hit{fill:transparent;cursor:pointer}
 #sheetBtn[aria-pressed=true]{background:var(--cream);color:#3a0712;border-color:var(--cream)}
 @media print{html,body{height:auto;overflow:visible;background:#fff;display:block}header,#strip,#stage,dialog,.tools{display:none!important}main,#sheet{display:block!important;overflow:visible;height:auto}#paper{padding:0;max-width:none}#paper .row{break-inside:avoid}#paper .hot,#paper .ph,#paper .tip{display:none}@page{margin:14mm 12mm}#paper g.ok{opacity:1!important}#paper .mr{display:none!important}#key{position:static;border:0}#key .k rect{fill:none!important}}
+#map label.hit{animation:hit .5s}@keyframes hit{0%{background:#ffd23f;color:#2a0610;box-shadow:0 0 0 5px #ffd23f}100%{background:transparent;box-shadow:0 0 0 5px transparent}}
 </style>
 <main>
   <div id="sheet" hidden><div id="key"></div><div id="paper"></div></div>
@@ -126,6 +131,7 @@ textarea{width:100%;min-height:170px;background:#17030a;border:1px solid var(--l
 .res span:nth-child(3n){text-align:right}
 .big{font:400 clamp(44px,12vw,72px)/1 Bungee,Impact,sans-serif}
 .err{color:#ffb59e!important}
+#map label.hit{animation:hit .5s}@keyframes hit{0%{background:#ffd23f;color:#2a0610;box-shadow:0 0 0 5px #ffd23f}100%{background:transparent;box-shadow:0 0 0 5px transparent}}
 </style>
 
 <style>
@@ -145,6 +151,7 @@ textarea{width:100%;min-height:170px;background:#17030a;border:1px solid var(--l
 .fields label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
 input[type=text],input[type=search]{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#17030a;padding:0 12px;font-size:16px;color:var(--ink)}
 [hidden]{display:none!important}
+#map label.hit{animation:hit .5s}@keyframes hit{0%{background:#ffd23f;color:#2a0610;box-shadow:0 0 0 5px #ffd23f}100%{background:transparent;box-shadow:0 0 0 5px transparent}}
 </style>
 <dialog id="songs"><div class="top"><h2>Song book</h2><button data-close>Close</button></div><div class="in">
   <section>
@@ -1047,22 +1054,44 @@ cv.addEventListener('pointerdown',e=>{
   if(best!=null)strike(best,at);
 });
 let learn=null,ma=null;
-function onMidi(e){
-  const[a,n,v]=e.data;if((a&0xf0)!==0x90||!v)return;
+let seen=0,heard='',other=0;
+// ports a device offers by itself, which are not a drum module
+const BUILTIN=/^(network )?session\b|network|musical typing|virtual|iac driver|midi through|bluetooth/i;
+const label=i=>String(i.name||'').trim()||String(i.manufacturer||'').trim()||'a MIDI input with no name';
+function onMidi(e){ // one event can hold several messages, and can leave out a repeated status byte
+  const d=Array.from(e.data?.length!=null?e.data:Object.values(e.data||{}),Number),pt=e.target||e.currentTarget,from=pt&&'name' in pt?label(pt):'';let i=0,run=0;
+  while(i<d.length){
+    let a=d[i];if(a>=0xf8){i++;continue}
+    if(a===0xf0){while(i<d.length&&d[i]!==0xf7)i++;i++;run=0;continue}
+    if(a>=0xf0){i+=a===0xf2?3:a===0xf1||a===0xf3?2:1;run=0;continue}
+    if(a>=0x80){run=a;i++}else if(!run){i++;continue}
+    const k=run&0xf0,n=d[i],v=d[i+1];i+=k===0xc0||k===0xd0?1:2;
+    if(k===0x90&&v>0)padHit(n,v,e,from);else if(k!==0x80&&k!==0x90)other++;
+  }
+  if(!seen&&other)$('last').textContent='The module is sending signals, but no drum hits yet. Hit a pad firmly.';
+}
+function padHit(n,v,e,from){
   if(learn!=null){S.map[n]=learn;learn=null;save();pads()}
-  const l=S.map[n];$('last').textContent=`Last hit: note ${n}, ${l==null?'not used. Press Learn beside a drum to assign it.':LANES[l].n}`;
-  const n0=performance.now(),ts=Math.abs((e.timeStamp||0)-n0)<500?e.timeStamp:n0;
+  const l=S.map[n];seen++;heard=from;
+  $('last').textContent=l==null?`Hit ${seen}: note ${n}, not used yet. Press Learn beside a drum, then hit this pad again.`:`Hit ${seen}: ${LANES[l].n} (note ${n})${S.on[l]?'':', unticked below'}`;
+  if(seen===1)hook();
+  const lb=l!=null&&$('on'+l)?.parentElement;if(lb){lb.classList.remove('hit');void lb.offsetWidth;lb.classList.add('hit')}
+  const n0=performance.now(),ts=Math.abs((+e.timeStamp||0)-n0)<500?+e.timeStamp:n0;
   if(l!=null)strike(l,ts/1000,{sound:S.kit,v:.3+.7*v/127});
 }
 function hook(){
-  const names=[];for(const i of ma.inputs.values()){if(i.state==='disconnected')continue;i.onmidimessage=onMidi;names.push(i.name||'MIDI input')}
-  $('midiMsg').className='';$('midiMsg').textContent=names.length?'Connected: '+names.join(', ')+'. Hit a pad to test it.':'MIDI is on, but no kit was found. Check the USB cable and that the module is switched on; it will appear here by itself.';
-  $('midi').textContent=names.length?'Connected':'Connect kit';$('kitBtn').textContent=names.length?'Kit ✓':'Kit';
+  const all=[];for(const i of ma.inputs.values()){if(i.state==='disconnected')continue;i.onmidimessage=onMidi;try{i.open?.()?.catch?.(()=>{})}catch{}all.push(label(i))}
+  const kit=all.filter(n=>!BUILTIN.test(n)),m=$('midiMsg');if(!all.length)seen=0;m.className='';
+  m.textContent=seen?`Your kit is working${heard?' through '+heard:''}. Close this, choose a song and press Play.${S.kit?'':' The drum sounds come from the module. To hear them from this device, tick Make drum sounds for my kit, further down.'}`
+    :kit.length?`Found ${kit.join(', ')}. Now hit a pad to check it.`
+    :all.length?`No drum module found. This device only offers ${all.join(', ')}, which is built in. Check that the module is on and the cable is in its USB port. It will appear here by itself.`
+    :'MIDI is on, but no drum module was found. Check that the module is on and the cable is in its USB port. It will appear here by itself.';
+  $('midi').textContent=seen?'Working':kit.length?'Waiting for a hit':'Look again';$('kitBtn').textContent=seen?'Kit ✓':'Kit';
 }
 $('midi').onclick=async()=>{
   const bad=t=>{$('midiMsg').className='err';$('midiMsg').textContent=t};audio();
   if(!navigator.requestMIDIAccess)return bad('This browser cannot read MIDI. On an iPad or iPhone, open the web address of this page in the free MIDIWeb Browser app. Otherwise use Chrome or Edge on a computer, or Chrome on Android with a USB adapter.');
-  try{ma=await navigator.requestMIDIAccess();ma.onstatechange=hook;hook()}
+  try{ma=await navigator.requestMIDIAccess();ma.onstatechange=hook;if(!seen)$('last').textContent='';hook()}
   catch{bad('MIDI access was blocked. If you are viewing this inside Claude, open the downloaded drum-highway.html file directly in Chrome or Edge and allow MIDI when asked.')}
 };
 function pads(){
