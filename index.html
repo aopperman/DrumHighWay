@@ -152,6 +152,7 @@ textarea{width:100%;min-height:170px;background:#17030a;border:1px solid var(--l
 input[type=text],input[type=search]{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#17030a;padding:0 12px;font-size:16px;color:var(--ink)}
 [hidden]{display:none!important}
 #map label.hit{animation:hit .5s}@keyframes hit{0%{background:#ffd23f;color:#2a0610;box-shadow:0 0 0 5px #ffd23f}100%{background:transparent;box-shadow:0 0 0 5px transparent}}
+#kitBtn.ok{box-shadow:inset 0 -4px #59dd85}
 </style>
 <dialog id="songs"><div class="top"><h2>Song book</h2><button data-close>Close</button></div><div class="in">
   <section>
@@ -205,6 +206,10 @@ input[type=text],input[type=search]{width:100%;min-height:44px;border-radius:10p
     <p>If you hit on the beat but get scored late, raise this number.</p>
     <div class="row"><label>Correction (ms) <input id="lat" type="number" step="5" value="0"></label></div>
   </section>
+  <section><h3>Screen</h3>
+    <label class="chk"><input type="checkbox" id="oAwake"> Keep the screen on while I play, and for 10 minutes after</label>
+    <p id="awakeMsg"></p>
+  </section>
   <section><h3>Sound and view</h3>
     <div class="row"><button id="test">Test sound</button></div><p id="testMsg" role="status"></p>
     <div class="row"><label>Beat count on the notes <select id="oCount"><option value="4">1 to 4 (1 &amp; 2 &amp;)</option><option value="8">1 to 8</option><option value="0">Off</option></select></label></div>
@@ -243,7 +248,7 @@ const KICK=7,KEYS='asdfjkl';
 const GM={35:7,36:7,37:2,38:2,39:2,40:2,42:0,46:0,22:0,23:0,26:0,48:3,50:3,45:4,47:4,43:6,41:6,58:6,49:1,55:1,57:1,52:1,51:5,59:5,53:5};
 const LAB={HH:0,H:0,HO:0,CC:1,C:1,CR:1,C1:1,C2:1,SN:2,S:2,SD:2,T1:3,HT:3,T:3,TT:3,T2:4,MT:4,LT:4,RD:5,R:5,RC:5,RB:5,FT:6,F:6,T3:6,BD:7,B:7,K:7,KD:7,BA:7};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('dh-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('dh-'+k,JSON.stringify(v))}catch{}}};
-const S=Object.assign({map:{...GM},on:Array(8).fill(true),lat:0,click:true,guide:false,back:true,words:true,level:'full',sheet:false,colour:true,pin:true,count:4,kit:false,left:false,look:2.2,speed:100},store.get('set',{}));
+const S=Object.assign({map:{...GM},on:Array(8).fill(true),lat:0,click:true,guide:false,back:true,words:true,level:'full',sheet:false,colour:true,pin:true,count:4,awake:true,kit:false,left:false,look:2.2,speed:100},store.get('set',{}));
 S.map={...GM,...S.map};
 const save=()=>store.set('set',S);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -655,13 +660,37 @@ function begin(watch){
   late=Math.min(.3,Math.max(0,ac?.outputLatency||ac?.baseLatency||0));
   stripReset();seekIdx(start);t0=perf()+.45+late-lead/speed;playing=true;fresher=false;
   if(song.audio.length&&!primed){primed=true;for(const a of song.audio){a.muted=true;a.play().then(()=>{if(now()<start)a.pause();a.muted=false}).catch(()=>{a.muted=false})}}
-  ui();say('');hud();document.activeElement?.blur?.();wake(true);
+  ui();say('');hud();document.activeElement?.blur?.();wake();
 }
-function pause(){if(!playing)return;tp=now();playing=false;song.audio.forEach(a=>a.pause());newBack();ui();wake(false)}
-function resume(){audio();newBack();t0=perf()-tp/speed;seekIdx(tp);countBeats=countBeats.filter(b=>b.t>=tp);playing=true;say('');ui();document.activeElement?.blur?.();wake(true)}
+function pause(){if(!playing)return;tp=now();playing=false;song.audio.forEach(a=>a.pause());newBack();ui();wake()}
+function resume(){audio();newBack();t0=perf()-tp/speed;seekIdx(tp);countBeats=countBeats.filter(b=>b.t>=tp);playing=true;say('');ui();document.activeElement?.blur?.();wake()}
 function toggle(){if(playing){pause();say('Paused. Enter or Play to carry on.')}else if(fresher)begin(false);else resume()}
 function ui(){$('play').textContent=playing?'Pause':fresher?'Play':'Resume';$('watch').textContent=fresher?'Watch':'Restart'}
-let lock;async function wake(on){try{if(on)lock=await navigator.wakeLock?.request('screen');else{await lock?.release();lock=null}}catch{}}
+/* ---------- keeping the screen on: drum hits do not count as touches, so the device thinks nobody is there ---------- */
+const REST=10*60e3;let lock=null,asked=false,active=0,vid=null,vidOn=false,awakeNow=null;
+const CLIP='data:video/mp4;base64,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AAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAAFQAAAAQAAAAEAAAABAAAAHRzdGNvAAAAAAAAABkAAAtPAAAN8wAADikAAA5fAAAOlQAADtUAAA8HAAAPPQAAD3MAAA+zAAAP5QAAEBsAABBRAAAQkQAAEMMAABD5AAARLwAAEW8AABGlAAAR1wAAEg0AABJNAAASgwAAErUAABLrAAAAGnNncGQBAAAAcm9sbAAAAAIAAAAB//8AAAAcc2JncAAAAAByb2xsAAAAAQAAAQQAAAABAAAAYnVkdGEAAABabWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwAAAAAAAAAAAAAAAAtaWxzdAAAACWpdG9vAAAAHWRhdGEAAAABAAAAAExhdmY2MC4xNi4xMDAAAAAIZnJlZQAAB+FtZGF03gIATGF2YzYwLjMxLjEwMgACMEAOAAACdwYF//9z3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NCByMzEwOCAzMWUxOWY5IC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyMyAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTAgcmVmPTEgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MToweDEgbWU9aGV4IHN1Ym1lPTIgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MCBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTAgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9MCB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIHN0aXRjaGFibGU9MSBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTQga2V5aW50X21pbj0xIHNjZW5lY3V0PTQwIGludHJhX3JlZnJlc2g9MCByY19sb29rYWhlYWQ9NCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAQZYiEBj///w9FAAFC3yddeAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaIBfywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaQBfywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaYBfywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAAEGWIggGv///D0UAAVefJ114BGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaIBfywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaQBfywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaYBfywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAAEGWIhAa///8PRQABV58nXXgBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaIBfywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaQBfywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaYBfywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAAEGWIggGv///D0UAAVefJ114BGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaIBfywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaQBfywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaYBfywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAAEGWIhAa///8PRQABV58nXXgBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwAAAAZBmiAX8sABGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaQBfywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaYBfywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAAEGWIggGv///D0UAAVefJ114BGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwAAAAZBmiAX8sABGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaQBfywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaYBXywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAfeAgBMYXZjNjAuMzEuMTAyAAIwQA4BGCAHARggBwEYIAc=';
+const wanted=()=>S.awake&&!document.hidden&&(playing||performance.now()<active);
+function wake(){active=performance.now()+REST;awake()} // called on every touch, drum hit, start and stop
+function awake(){
+  const on=wanted();
+  if(on){
+    if(!lock&&!asked&&navigator.wakeLock){asked=true;navigator.wakeLock.request('screen').then(l=>{asked=false;lock=l;l.addEventListener('release',()=>{if(lock===l)lock=null;tell()});if(!wanted())l.release();tell()}).catch(()=>{asked=false;tell()})}
+    if(!vid){ // some apps ignore the request above but stay on while a video with sound plays, so a silent one runs too
+      vid=document.createElement('video');vid.setAttribute('playsinline','');vid.setAttribute('aria-hidden','true');vid.tabIndex=-1;vid.disableRemotePlayback=true;vid.title='Drum highway';vid.src=CLIP;
+      vid.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none';
+      vid.ontimeupdate=()=>{if(vid.currentTime>8)vid.currentTime=.1};vid.onended=()=>{vid.currentTime=0;vid.play().catch(()=>{})}; // not set to loop: a looping video lets the screen sleep
+      vid.onplaying=()=>{vidOn=true;tell()};vid.onpause=()=>{vidOn=false;tell()};document.body.append(vid);
+    }
+    if(vid.paused)vid.play().catch(()=>{vidOn=false;tell()});
+  }else{if(lock){const l=lock;lock=null;l.release().catch(()=>{})}if(vid&&!vid.paused)vid.pause()}
+  tell();
+}
+function tell(){
+  const t=!S.awake?'The screen can switch off by itself, even during a song.':!wanted()?'Touch the screen or hit a pad to keep it on again.':lock||vidOn?'The screen is being kept on now.':'This device has not agreed to keep the screen on. Tap the screen once. If it still switches off, set Auto-Lock to Never in the iPad settings, under Display & Brightness.';
+  if(t!==awakeNow){awakeNow=t;$('awakeMsg').textContent=t}
+}
+for(const k of['pointerup','click','keydown'])document.addEventListener(k,()=>wake(),{capture:true,passive:true});
+setInterval(awake,15e3);
 function setSpeed(p){const t=now();p=Math.min(120,Math.max(40,p));speed=p/100;S.speed=p;save();if(playing)t0=perf()-t/speed;$('speed').value=p;$('speedOut').textContent=p+'%';song?.audio.forEach(a=>a.playbackRate=speed)}
 function hud(){
   const n=st.perfect+st.good+st.miss,m=Math.min(4,1+Math.floor(st.streak/10));
@@ -681,7 +710,7 @@ function strike(l,pt,opt={}){ // pt: performance seconds
 function end(){
   const acc=pct();
   if($('loop').checked){const w=auto;begin(w);if(!w)say('Last time round: '+acc+'%');setTimeout(()=>say(''),1800);return}
-  const wasTiming=!!timing;if(timing)endTiming();playing=false;fresher=true;tp=stop;song.audio.forEach(a=>a.pause());ui();wake(false);
+  const wasTiming=!!timing;if(timing)endTiming();playing=false;fresher=true;tp=stop;song.audio.forEach(a=>a.pause());ui();wake();
   if(auto){auto=false;say(wasTiming?'The timed lines are saved. Press Play to try it.':'Your turn. Press Play.');tp=start;song.ev.forEach(e=>e.j=0);st=fresh();hud();return}
   const full=start<=song.bars[0]+.001&&stop>=song.dur-.001,rec=book.find(b=>b.id===song.id);if(rec&&full){rec.last={acc,speed:S.speed,level:S.level};put(rec)}
   const key=(song.id||song.name)+'|'+S.speed+(S.level==='full'?'':'|'+S.level),best=store.get('best',{}),old=best[key]||0;if(st.score>old){best[key]=st.score;store.set('best',best)}
@@ -1073,7 +1102,7 @@ function onMidi(e){ // one event can hold several messages, and can leave out a 
 }
 function padHit(n,v,e,from){
   if(learn!=null){S.map[n]=learn;learn=null;save();pads()}
-  const l=S.map[n];seen++;heard=from;
+  const l=S.map[n];seen++;heard=from;if(performance.now()>active-REST+5e3)wake();
   $('last').textContent=l==null?`Hit ${seen}: note ${n}, not used yet. Press Learn beside a drum, then hit this pad again.`:`Hit ${seen}: ${LANES[l].n} (note ${n})${S.on[l]?'':', unticked below'}`;
   if(seen===1)hook();
   const lb=l!=null&&$('on'+l)?.parentElement;if(lb){lb.classList.remove('hit');void lb.offsetWidth;lb.classList.add('hit')}
@@ -1092,7 +1121,7 @@ function hook(){
     :kit.length?`Found ${kit.join(', ')}. Now hit a pad to check it.`
     :all.length?`No drum module found. This device only offers ${all.join(', ')}, which is built in. Check that the module is on and the cable is in its USB port. It will appear here by itself.`
     :'MIDI is on, but no drum module was found. Check that the module is on and the cable is in its USB port. It will appear here by itself.';
-  $('midi').textContent=seen?'Working':kit.length?'Waiting for a hit':'Look again';$('kitBtn').textContent=seen?'Kit ✓':'Kit';
+  $('midi').textContent=seen?'Working':kit.length?'Waiting for a hit':'Look again';$('kitBtn').classList.toggle('ok',!!seen);$('kitBtn').setAttribute('aria-label',seen?'Kit, working':'Kit');
 }
 $('midi').onclick=async()=>{
   const bad=t=>{$('midiMsg').className='err';$('midiMsg').textContent=t};audio();
@@ -1285,9 +1314,9 @@ $('backup').onclick=()=>{
   a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download=`drum-song-book-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);
 };
 $('lat').onchange=e=>{S.lat=+e.target.value||0;save()};$('look').oninput=e=>{S.look=+e.target.value;save()};
-for(const[id,k]of[['oWords','words'],['oClick','click'],['oGuide','guide'],['oBack','back'],['oKit','kit'],['oLeft','left']]){$(id).checked=S[k];$(id).onchange=e=>{S[k]=e.target.checked;save();if(k==='left')size();if(k==='words')stripReset()}}
+for(const[id,k]of[['oWords','words'],['oClick','click'],['oGuide','guide'],['oBack','back'],['oKit','kit'],['oLeft','left'],['oAwake','awake']]){$(id).checked=S[k];$(id).onchange=e=>{S[k]=e.target.checked;save();if(k==='left')size();if(k==='awake')wake();if(k==='words')stripReset()}}
 $('oCount').value=S.count;$('oCount').onchange=e=>{S.count=+e.target.value;save();bi=-2;sheetFor=null};$('lat').value=S.lat;$('look').value=S.look;
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){pause();say('Paused. Enter or Play to carry on.')}});
+document.addEventListener('visibilitychange',()=>{awake();if(document.hidden&&playing){pause();say('Paused. Enter or Play to carry on.')}});
 const ro=new ResizeObserver(size);ro.observe(cv);
 const mine=store.get('tab',null),cur=store.get('cur',mine?{tab:1}:{});
 setSpeed(S.speed);if(!LEVELS[S.level])S.level='full';$('level').value=S.level;pads();
