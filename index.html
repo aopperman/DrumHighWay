@@ -54,11 +54,11 @@ header h1{margin-right:auto}#level{flex:none}@media(max-width:940px){header h1{p
 #autoBtn{min-height:32px;padding:0 12px;border-radius:16px;font-size:14px;flex:none;position:relative}#autoBtn::before{content:"";position:absolute;inset:-6px 0}#autoBtn::after{content:"";display:inline-block;margin-left:8px;border:5px solid transparent;border-top:6px solid currentColor;transform:translateY(3px)}#autoBtn[aria-expanded=true]::after{transform:translateY(-3px) rotate(180deg)}
 @media(max-width:560px){#autoBtn span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}#autoBtn{padding:0 8px;font-size:13px}#autoBtn::after{margin-left:5px!important}#strip{padding-inline:10px!important}#pos{gap:6px 7px!important;font-size:13px!important}#dots.num{gap:1px!important}}
 #part{overflow:hidden;text-overflow:ellipsis;min-width:0}
-#autoRow{display:flex;justify-content:center;gap:6px;padding:5px 0 3px}
-#autoRow button{--c:#ffe9c9;min-height:44px;padding:0 13px;font-size:15px;border:2px solid var(--c);background:transparent;color:var(--ink);white-space:nowrap}
+#autoRow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:5px 0 3px}
+#autoRow button{--c:#ffe9c9;min-height:44px;padding:0 9px;font-size:15px;border:2px solid var(--c);background:transparent;color:var(--ink);white-space:nowrap}
 #autoRow button[aria-pressed=true]{background:var(--c);color:#1c0408}
-#autoRow #allAuto{background:#651527;border-color:var(--line);min-width:88px}
-@media(max-width:760px){#autoRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}#autoRow button,#autoRow #allAuto{padding:0 2px;min-width:0;min-height:42px;font-size:14px}}
+#autoRow #allAuto{background:#651527;border-color:var(--line);min-width:68px}#learn{font-size:15px;padding:0 8px;max-width:130px}@media(min-width:761px) and (max-width:900px){#autoRow{gap:5px}#autoRow button{padding:0 6px}#autoRow #allAuto{min-width:58px}#learn{padding:0 4px;max-width:118px}}
+@media(max-width:760px){#autoRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}#autoRow button,#autoRow #allAuto{padding:0 2px;min-width:0;min-height:42px;font-size:14px}#learn{min-width:0;max-width:none;min-height:42px;font-size:14px;padding:0 3px}#auMusic:not([hidden])~#learn{grid-column:1/-1}}
 #tapBtn{justify-self:center;min-width:min(100%,340px);min-height:60px;margin-top:4px;touch-action:manipulation}
 #map label.hit{animation:hit .5s}@keyframes hit{0%{background:#ffd23f;color:#2a0610;box-shadow:0 0 0 5px #ffd23f}100%{background:transparent;box-shadow:0 0 0 5px transparent}}
 </style>
@@ -397,18 +397,26 @@ for(const h of HYMNS){
   h.vn=n;h.pk=p?1:0;h.bpb=FEEL[h.m].bpb;h.tab=partTab(h.m,lv,fills);h.note=h.bpm+' BPM';BUILT.push(h);
 }
 /* tempos of the original recordings; the practice parts are simplified and original to this page */
-const PRACT=[0,0,0,0,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,0,0,1,1,1,1,3,3,3,3,3,3,3,3,3];
+// length of each recording in seconds: the part repeats its verse and chorus beats until it is about that long
+const LONG={'How Great Is Our God':266,'Our God':287,'Good Good Father':297,'Holy Forever':308,'Whom Shall I Fear':267,'Holy Is the Lord':252,'Amazing Grace (My Chains Are Gone)':267,'This Is Amazing Grace':277,'House of the Lord':240,'10,000 Reasons':342,'Happy Day':250,
+ 'Happy':233,"Can't Stop the Feeling!":236,"Don't Stop Believin'":250,'I Wanna Dance with Somebody':290,'Take Me Home, Country Roads':197,'Shake It Off':219,'Love Story':235,'Blank Space':231,'You Belong with Me':231,'Cruel Summer':178,'Anti-Hero':200,
+ "Stronger (What Doesn't Kill You)":221,'Since U Been Gone':188,'Behind These Hazel Eyes':198,'My Life Would Suck Without You':211,'Mr. Brightside':222,'When You Were Young':220,'Somebody Told Me':197,'Human':245,"All These Things That I've Done":301};
+function shape(bars){ // light start, verse and chorus in turn, quiet bridge that builds, big finish
+  const of=(v,n)=>Array(n).fill(v),mid=Math.max(2,Math.round((bars-21)/8)),out=of(0,4);
+  for(let i=0;i<mid;i++)out.push(...of(i===mid-1?2:i%2?2:1,8));
+  return[...out,...of(0,4),...of(1,4),...of(3,9)];
+}
 const OWN=[['Chris Tomlin','Chris Tomlin',['How Great Is Our God',76,4],['Our God',105,4],['Good Good Father',72.5,6],['Holy Forever',72,4],['Whom Shall I Fear',74,4],['Holy Is the Lord',84,4],['Amazing Grace (My Chains Are Gone)',63,4]],
  ['More worship','Phil Wickham',['This Is Amazing Grace',98,4],['House of the Lord',86,4]],['More worship','Matt Redman',['10,000 Reasons',72.5,4]],['More worship','Tim Hughes',['Happy Day',139,8]],
  ['Feel good','Pharrell Williams',['Happy',160,8]],['Feel good','Justin Timberlake',["Can't Stop the Feeling!",113,5]],['Feel good','Journey',["Don't Stop Believin'",119,4]],['Feel good','Whitney Houston',['I Wanna Dance with Somebody',119,5]],['Feel good','John Denver',['Take Me Home, Country Roads',82,4]],
  ['Taylor Swift','Taylor Swift',['Shake It Off',160,8],['Love Story',119,4],['Blank Space',96,4],['You Belong with Me',130,4],['Cruel Summer',85,4],['Anti-Hero',97,4]],
  ['Kelly Clarkson','Kelly Clarkson',["Stronger (What Doesn't Kill You)",116,5],['Since U Been Gone',131,4],['Behind These Hazel Eyes',90,4],['My Life Would Suck Without You',145,8]],
  ['The Killers','The Killers',['Mr. Brightside',148,8],['When You Were Young',130,4],['Somebody Told Me',138,5],['Human',135,5],["All These Things That I've Done",118,4]]];
-for(const[ch,artist,...list]of OWN)for(const[name,bpm,m]of list)
-  BUILT.push({name,artist,bpm,m,ch,bpb:FEEL[m].bpb,note:bpm+'\u00a0BPM',tab:partTab(m,PRACT),own:true});
+for(const[ch,artist,...list]of OWN)for(const[name,bpm,m]of list){
+  const shp=shape(LONG[name]/(60/bpm*FEEL[m].bpb));BUILT.push({name,artist,bpm,m,ch,bpb:FEEL[m].bpb,note:bpm+'\u00a0BPM',shp,tab:partTab(m,shp),own:true})}
 BUILT.forEach((b,i)=>b.id=i);
 function buildSong(b){
-  const s=parseTab(b.tab,b.bpm,b.bpb);s.name=b.name;s.built=true;s.own=b.own;s.artist=b.artist;if(b.own)s.lv=PRACT;s.sway=b.m===6;s.tab=b.tab;s.bpm=b.bpm;s.bpb=b.bpb;
+  const s=parseTab(b.tab,b.bpm,b.bpb);s.name=b.name;s.built=true;s.own=b.own;s.artist=b.artist;if(b.own)s.lv=b.shp;s.sway=b.m===6;s.tab=b.tab;s.bpm=b.bpm;s.bpb=b.bpb;
   const beat=60/b.bpm,bar=beat*b.bpb,back=[];
   if(b.mel){
     const nt=[];b.bars.forEach((x,i)=>{let t=i*bar;for(const o of x){if(o.n!=null)nt.push(t);if(o.n!=null)back.push({t,d:o.d*beat*.94,n:b.root+o.n,v:1.1});t+=o.d*beat}
@@ -644,16 +652,28 @@ function setSong(s,keep){
   s.clicks=s.beats.flatMap((b,i)=>{if(!s.sway)return[b];const d=(s.beats[i+1]?.t??s.dur)-b.t;return[b,{t:b.t+d/3,soft:1},{t:b.t+d*2/3,soft:1}]});
   if(playing)pause();if(song&&song!==s)song.audio.forEach(a=>{a.pause();URL.revokeObjectURL(a.src)});
   if(timing)timing=null;song=s;$('songName').textContent=s.name;primed=false;st=fresh();hud();
-  if(!keep){$('from').value=1;$('to').value=s.bars.length;$('to').max=$('from').max=s.bars.length}
+  if(!keep){$('loop').checked=false;$('from').value=1;$('to').value=s.bars.length;$('to').max=$('from').max=s.bars.length}
   $('shift').value=s.shift||0;
   if(s.tab!=null){$('tab').value=s.tab;$('bpm').value=s.bpm;$('beats').value=s.bpb;tabFrom=s.id||null;const x=book.find(b=>b.id===s.id);
     $('tTitle').value=x?x.title:s.built?s.name+' variation':'';$('tArtist').value=x?.artist||'';$('tChap').value=x?.chapter||'';
     $('saveTab').textContent=x?'Save changes':'Save to book';$('saveNew').hidden=!x}
   store.set('cur',s.id?{id:s.id}:s.built?{b:s.name}:{tab:1});
   song.ev.forEach(e=>e.j=0);tp=(s.bars[0]||0)-.02;fresher=true;auto=false;s.audio.forEach(a=>a.muted=!S.back);chips();ui();hud();stripReset();if(S.sheet)$('sheet').scrollTop=0;
-  say(s.own?'A simplified practice part at the real tempo. To hear the song too, press Songs at the top, then Add audio.':'Press Songs at the top to choose a song, then Play. Tap the drums, use the keyboard, or connect your kit under Kit.');list();
+  say(s.own?'A simplified practice part at the real tempo, about as long as the real song. To hear the song too, press Songs at the top, then Add audio.':'Press Songs at the top to choose a song, then Play. Tap the drums, use the keyboard, or connect your kit under Kit.');list();
 }
 let fresher=true,book=[],tabFrom=null;
+const BEATS=['Light','Steady','Full','Biggest'];
+function beatRuns(){ // the first run of bars for each different beat in the song
+  const L=song.lv||[],o=[];
+  BEATS.forEach((n,v)=>{let best=null;for(let i=0;i<L.length;i++)if(L[i]===v&&L[i-1]!==v){let j=i;while(j<L.length&&L[j]===v&&j<i+8)j++;if(!best||j-i>best[1]-best[0])best=[i,j]}
+    if(best&&best[1]-best[0]>1){if(best[1]===L.length)best[1]--;o.push([n,best[0]+1,best[1]])}});
+  return o;
+}
+const beatMenu=()=>{ // what to play: the whole song, or one of its beats on repeat
+  const R=beatRuns();if(R.length<2)return'';const a=+$('from').value||1,b=+$('to').value||1,n=song.bars.length,at=R.findIndex(x=>x[1]===a&&x[2]===b),whole=a===1&&b===n;
+  return`<select id="learn" aria-label="Part of the song to play"><option value="" ${whole?'selected':''}>Whole song</option>${R.map((x,i)=>`<option value="${i}" ${!whole&&at===i?'selected':''}>${x[0]} beat</option>`).join('')}${!whole&&at<0?`<option value="x" selected>Bars ${a} to ${b}</option>`:''}</select>`;
+};
+
 function say(t){$('msg').hidden=!t;$('msg').textContent=t||''}
 function range(){
   const n=song.bars.length,a=Math.min(n,Math.max(1,+$('from').value||1)),b=Math.min(n,Math.max(a,+$('to').value||n));
@@ -1152,7 +1172,7 @@ $('map').onclick=e=>{const b=e.target.closest('[data-learn]');if(b){const i=+b.d
 /* ---------- drums played for you ---------- */
 function chips(){
   const all=allAuto(),f=document.activeElement?.id,music=song&&(song.audio.length||song.back.length);
-  $('autoRow').innerHTML=[...ROAD,KICK].map(i=>`<button id="au${i}" data-au="${i}" style="--c:${LANES[i].c}" aria-pressed="${!byMe[i]}">${LANES[i].n}</button>`).join('')+`<button id="auMusic" aria-pressed="${S.back}" ${music?'':'hidden'}>Music</button><button id="allAuto">${all?'All off':'All on'}</button>`;
+  $('autoRow').innerHTML=[...ROAD,KICK].map(i=>`<button id="au${i}" data-au="${i}" style="--c:${LANES[i].c}" aria-pressed="${!byMe[i]}">${LANES[i].n}</button>`).join('')+`<button id="auMusic" aria-pressed="${S.back}" ${music?'':'hidden'}>Music</button><button id="allAuto">${all?'All off':'All on'}</button>`+(song?beatMenu():'');
   if(f&&$('autoRow').contains($(f)))$(f).focus();
 }
 function setMine(l,v){byMe[l]=v;if(v&&playing)for(const e of song.ev)if(e.l===l&&!e.j&&e.t<now()+.35*speed)e.j=3} // no miss for a note that is nearly here
@@ -1227,7 +1247,7 @@ function list(){
   const f=$('find').value.trim().toLowerCase(),by={};
   for(const x of book)if(!f||(x.title+' '+x.artist+' '+x.chapter).toLowerCase().includes(f))(by[x.chapter]=by[x.chapter]||[]).push(x);
   const left=BUILT.filter(b=>!book.some(x=>x.preset===b.name)&&(!f||(b.name+' '+(b.artist||'')+' '+b.ch).toLowerCase().includes(f))),pre=c=>left.filter(b=>b.ch===c).map(b=>`<div class="song"><button data-i="${b.id}" aria-pressed="${!!song?.built&&song.name===b.name}"><span>${esc(b.name)}${b.artist&&b.ch!==b.artist?`<em>${esc(b.artist)}</em>`:''}</span><small>${b.note}</small></button>${b.own?`<button data-own="${b.id}" aria-label="Add audio for ${esc(b.name)}">Add audio</button>`:''}</div>`).join('');
-  const fixed=['Chris Tomlin','More worship','Feel good','Taylor Swift','Kelly Clarkson','The Killers','Hymns','Christmas','Practice grooves'],intro={'Chris Tomlin':'<p>Each one opens a simplified practice part at the real tempo, without the music. Press Add audio, choose your own copy of the song (MP3, M4A or WAV), and a drum part is fitted to it.</p>','More worship':'<p>These work the same way. Press Add audio to play with the real song.</p>','Feel good':'<p>Songs with an Add audio button need your own copy of the recording. The others have music built in.</p>'};for(const c of['Taylor Swift','Kelly Clarkson','The Killers'])intro[c]='<p>Press Add audio to play with the real song.</p>';
+  const fixed=['Chris Tomlin','More worship','Feel good','Taylor Swift','Kelly Clarkson','The Killers','Hymns','Christmas','Practice grooves'],intro={'Chris Tomlin':'<p>Each one opens a simplified practice part at the real tempo and length, without the music. Press Add audio, choose your own copy of the song (MP3, M4A or WAV), and a drum part is fitted to it.</p>','More worship':'<p>These work the same way. Press Add audio to play with the real song.</p>','Feel good':'<p>Songs with an Add audio button need your own copy of the recording. The others have music built in.</p>'};for(const c of['Taylor Swift','Kelly Clarkson','The Killers'])intro[c]='<p>Press Add audio to play with the real song.</p>';
   const ch=(name,n,body)=>`<details data-ch="${esc(name)}" ${f||!closed.has(name)?'open':''}><summary>${esc(name)} <small>${n}</small></summary><div class="list">${body}</div></details>`;
   const rowsOf=c=>((by[c]||[]).sort((a,b)=>cols(a.title,b.title)).map(x=>{
     const e=editing===x.id;
@@ -1264,7 +1284,12 @@ $('kit').addEventListener('close',()=>{learn=null;pads()});
 $('play').onclick=toggle;$('watch').onclick=()=>fresher?begin(true):begin();
 $('again').onclick=()=>{$('done').close();begin(false)};$('slower').onclick=()=>{$('done').close();setSpeed(S.speed-10);begin(false)};
 $('speed').oninput=e=>setSpeed(+e.target.value);$('level').onchange=e=>{setLevel(e.target.value);e.target.blur()};
-for(const id of['from','to'])$(id).onchange=()=>{if(playing)pause();fresher=true;tp=range()[0]-.02;song.ev.forEach(e=>e.j=0);st=fresh();hud();ui();say('Press Play to practise this section.')};
+for(const id of['from','to'])$(id).onchange=()=>{if(playing)pause();fresher=true;tp=range()[0]-.02;song.ev.forEach(e=>e.j=0);st=fresh();hud();ui();chips();say('Press Play to practise this section.')};
+$('autoRow').onchange=e=>{
+  if(e.target.id!=='learn'||e.target.value==='x')return;const x=beatRuns()[e.target.value===''?-1:+e.target.value];
+  $('from').value=x?x[1]:1;$('to').value=x?x[2]:song.bars.length;$('loop').checked=!!x;$('from').onchange();
+  say(x?`The ${x[0].toLowerCase()} beat, bars ${x[1]} to ${x[2]}, on repeat. Press Watch to hear it or Play to join in.`:'The whole song. Press Play.');document.activeElement?.blur?.();
+};
 $('pick').onclick=()=>$('file').click();$('pickDir').onclick=()=>$('dir').click();
 if(!('webkitdirectory'in $('dir'))||matchMedia('(hover:none) and (pointer:coarse)').matches)$('pickDir').hidden=$('dirHelp').hidden=true;
 const stem=n=>n.replace(/\.\w+$/,''),isTune=n=>/\.(midi?|chart)$/i.test(n),isAudio=n=>/\.(mp3|ogg|opus|wav|m4a|aac|flac)$/i.test(n);
