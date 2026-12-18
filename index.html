@@ -58,7 +58,7 @@ header h1{margin-right:auto}#level{flex:none}@media(max-width:940px){header h1{p
 #autoRow button{--c:#ffe9c9;min-height:44px;padding:0 9px;font-size:15px;border:2px solid var(--c);background:transparent;color:var(--ink);white-space:nowrap}
 #autoRow button[aria-pressed=true]{background:var(--c);color:#1c0408}
 #autoRow #allAuto{background:#651527;border-color:var(--line);min-width:68px}#learn{font-size:15px;padding:0 8px;max-width:130px}@media(min-width:761px) and (max-width:900px){#autoRow{gap:5px}#autoRow button{padding:0 6px}#autoRow #allAuto{min-width:58px}#learn{padding:0 4px;max-width:118px}}
-@media(max-width:760px){#autoRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}#autoRow button,#autoRow #allAuto{padding:0 2px;min-width:0;min-height:42px;font-size:14px}#learn{min-width:0;max-width:none;min-height:42px;font-size:14px;padding:0 3px}#auMusic:not([hidden])~#learn{grid-column:1/-1}}
+@media(max-width:760px){#autoRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}#autoRow button,#autoRow #allAuto{padding:0 2px;min-width:0;min-height:42px;font-size:14px}#learn{min-width:0;max-width:none;min-height:42px;font-size:14px;padding:0 3px}#learn{grid-column:1/-1}}
 #tapBtn{justify-self:center;min-width:min(100%,340px);min-height:60px;margin-top:4px;touch-action:manipulation}
 #map label.hit{animation:hit .5s}@keyframes hit{0%{background:#ffd23f;color:#2a0610;box-shadow:0 0 0 5px #ffd23f}100%{background:transparent;box-shadow:0 0 0 5px transparent}}
 </style>
@@ -651,7 +651,7 @@ function setSong(s,keep){
   s.full=s.full||s.ev;s.ev=levelled(s,S.level);
   s.clicks=s.beats.flatMap((b,i)=>{if(!s.sway)return[b];const d=(s.beats[i+1]?.t??s.dur)-b.t;return[b,{t:b.t+d/3,soft:1},{t:b.t+d*2/3,soft:1}]});
   if(playing)pause();if(song&&song!==s)song.audio.forEach(a=>{a.pause();URL.revokeObjectURL(a.src)});
-  if(timing)timing=null;song=s;$('songName').textContent=s.name;primed=false;st=fresh();hud();
+  if(timing)timing=null;cue=led=null;$('tapBtn').textContent='Tap as this line starts';song=s;$('songName').textContent=s.name;primed=false;st=fresh();hud();
   if(!keep){$('loop').checked=false;$('from').value=1;$('to').value=s.bars.length;$('to').max=$('from').max=s.bars.length}
   $('shift').value=s.shift||0;
   if(s.tab!=null){$('tab').value=s.tab;$('bpm').value=s.bpm;$('beats').value=s.bpb;tabFrom=s.id||null;const x=book.find(b=>b.id===s.id);
@@ -659,7 +659,7 @@ function setSong(s,keep){
     $('saveTab').textContent=x?'Save changes':'Save to book';$('saveNew').hidden=!x}
   store.set('cur',s.id?{id:s.id}:s.built?{b:s.name}:{tab:1});
   song.ev.forEach(e=>e.j=0);tp=(s.bars[0]||0)-.02;fresher=true;auto=false;s.audio.forEach(a=>a.muted=!S.back);chips();ui();hud();stripReset();if(S.sheet)$('sheet').scrollTop=0;
-  say(s.own?'A simplified practice part at the real tempo, about as long as the real song. To hear the song too, press Songs at the top, then Add audio.':'Press Songs at the top to choose a song, then Play. Tap the drums, use the keyboard, or connect your kit under Kit.');list();
+  say(s.own?'A simplified practice part at the real tempo, about as long as the real song. To hear the song here too, press Songs at the top, then Add audio. If it is playing on your phone, press Sync.':'Press Songs at the top to choose a song, then Play. Tap the drums, use the keyboard, or connect your kit under Kit.');list();
 }
 let fresher=true,book=[],tabFrom=null;
 const BEATS=['Light','Steady','Full','Biggest'];
@@ -682,7 +682,7 @@ function range(){
 function seekIdx(t){const f=a=>{let i=a.findIndex(x=>x.t>=t-.001);return i<0?a.length:i};iBack=f(song.back);iBeat=f(song.clicks);iGuide=f(song.ev)}
 function begin(watch){ // true: everything played for you, false: your own choice of drums, left out: no change
   if(watch){before=before||[...byMe];byMe.fill(false)}else if(watch===false&&before){byMe=before;before=null}
-  audio();newBack();auto=allAuto();chips();[start,stop]=range();st=fresh();fx=[];judge=null;
+  if(cue)stopCue();led=null;audio();newBack();auto=allAuto();chips();[start,stop]=range();st=fresh();fx=[];judge=null;
   for(const e of song.ev)e.j=e.t<start-.001||e.t>=stop-.001?9:0;
   const near=song.beats.findIndex(b=>b.t>=start-.001),bl=Math.max(.2,(song.beats[near+1]?.t??start+.5)-(song.beats[near]?.t??start));
   const at0=song.bars.findIndex(b=>b>=start-.001),per=Math.max(1,song.beats.filter(b=>b.t>=start-.001&&b.t<(song.bars[at0+1]??song.dur)-.001).length),cn=per<3?4:per;
@@ -693,9 +693,9 @@ function begin(watch){ // true: everything played for you, false: your own choic
   if(song.audio.length&&!primed){primed=true;for(const a of song.audio){a.muted=true;a.play().then(()=>{if(now()<start)a.pause();a.muted=!S.back}).catch(()=>{a.muted=!S.back})}}
   ui();say('');hud();document.activeElement?.blur?.();wake();
 }
-function pause(){if(!playing)return;tp=now();playing=false;song.audio.forEach(a=>a.pause());newBack();ui();wake()}
+function pause(){if(cue)stopCue();if(!playing)return;tp=now();playing=false;song.audio.forEach(a=>a.pause());newBack();ui();wake()}
 function resume(){audio();newBack();t0=perf()-tp/speed;seekIdx(tp);countBeats=countBeats.filter(b=>b.t>=tp);playing=true;say('');ui();document.activeElement?.blur?.();wake()}
-function toggle(){if(playing){pause();say('Paused. Enter or Play to carry on.')}else if(fresher)begin(false);else resume()}
+function toggle(){if(cue&&!playing){stopCue();return say('')}if(playing){const w=led;pause();led=null;chips();say(w?'Paused. To line up with your music again, press Sync.':'Paused. Enter or Play to carry on.')}else if(fresher)begin(false);else resume()}
 function ui(){$('play').textContent=playing?'Pause':fresher?'Play':'Resume';$('watch').textContent=fresher?'Watch':'Restart'}
 /* ---------- keeping the screen on: drum hits do not count as touches, so the device thinks nobody is there ---------- */
 const REST=10*60e3;let lock=null,asked=false,active=0,vid=null,vidOn=false,awakeNow=null;
@@ -722,7 +722,7 @@ function tell(){
 }
 for(const k of['pointerup','click','keydown'])document.addEventListener(k,()=>wake(),{capture:true,passive:true});
 setInterval(awake,15e3);
-function setSpeed(p){const t=now();p=Math.min(120,Math.max(40,p));speed=p/100;S.speed=p;save();if(playing)t0=perf()-t/speed;$('speed').value=p;$('speedOut').textContent=p+'%';song?.audio.forEach(a=>a.playbackRate=speed)}
+function setSpeed(p){led=null;const t=now();p=Math.min(120,Math.max(40,p));speed=p/100;S.speed=p;save();if(playing)t0=perf()-t/speed;$('speed').value=p;$('speedOut').textContent=p+'%';song?.audio.forEach(a=>a.playbackRate=speed)}
 function hud(){
   const n=st.perfect+st.good+st.miss,m=Math.min(4,1+Math.floor(st.streak/10));
   $('score').textContent=st.score.toLocaleString('en');$('acc').textContent=(auto||!st.live)&&!fresher?'Listening':n?Math.round(100*(st.perfect+st.good)/n)+'% hit':'Score';
@@ -730,6 +730,7 @@ function hud(){
 }
 function strike(l,pt,opt={}){ // pt: performance seconds
   flash[l]=1;if(opt.sound!==false){audio();drum(l,0,opt.v??1)}
+  if(cue&&!cue.mid){cueTap(pt);return}
   if(!playing||auto||!byMe[l])return;
   st.live=true;
   const t=(pt-t0)*speed-S.lat/1000*speed,w=WG*speed;if(t<start-w)return;
@@ -737,8 +738,40 @@ function strike(l,pt,opt={}){ // pt: performance seconds
   if(!hit){st.extra++;return}
   const d=(t-hit.t)/speed,p=Math.abs(d)<=WP;hit.j=1;st.d.push(d);st[p?'perfect':'good']++;st.lane[l][0]++;st.lane[l][1]++;
   st.streak++;st.best=Math.max(st.best,st.streak);st.score+=(p?100:50)*Math.min(4,1+Math.floor(st.streak/10));
-  judge={x:p?'Perfect':d<0?'Early':'Late',c:p?'#ffe9c9':'#ffb27a',a:1};fx.push({l,a:1});hud();
+  judge={x:p?'Perfect':d<0?'Early':'Late',c:p?'#ffe9c9':'#ffb27a',a:1};fx.push({l,a:1});hud();if(led)leanTo(d);
 }
+/* ---------- playing along to music from somewhere else: you count it in, then the highway follows your playing ---------- */
+let cue=null,led=null; // cue: the taps so far. led: lined up with outside music
+const outside=()=>song&&!song.audio.length&&!song.back.length;
+function startCue(){
+  if(cue){stopCue();return say('')}
+  if(!playing&&!fresher)fresher=true,ui();
+  cue={t:[],mid:playing};cueView();chips();
+  if(!playing)say('Start the song where it plays. When you feel the beat, count it in: hit any pad, or tap the button, on 1, 2, 3, 4. The highway starts on the next 1.');
+}
+function stopCue(){cue=null;$('tapBtn').textContent='Tap as this line starts';$('tapBtn').hidden=!timing;chips()}
+function cueView(){const n=cue.t.length;$('tapBtn').hidden=false;$('tapBtn').textContent=n?`${'1 2 3 4 1 2 3 4'.slice(0,n*2-1)} …`:cue.mid?'Tap 1, 2, 3, 4 with the music':'Tap 1, 2, 3, 4'}
+function cueTap(p){
+  const T=cue.t,gap=p-(T.at(-1)??-9);if(gap<.15)return;if(gap>2.2)T.length=0;
+  T.push(p);cueView();const n=T.length;if(n!==4&&n!==8)return;
+  const P=60/song.bpm,mean=T.reduce((a,x)=>a+x,0)/n,b0=T.reduce((a,x,i)=>a+(i-(n-1)/2)*x,0)/(n===4?5:42),m=[.5,1,2].reduce((a,x)=>Math.abs(Math.log(b0/P/x))<Math.abs(Math.log(b0/P/a))?x:a,1),off=b0/P/m;
+  if(Math.abs(Math.log(off))>.13){cue.t=[];cueView();say(`That was about ${Math.round(60/b0)} beats a minute, and this song is ${Math.round(song.bpm)}. Count it in again: 1, 2, 3, 4.`);return}
+  if(n===4&&Math.abs(off-1)>.025){say('Keep counting: 1, 2, 3, 4.');return} // uneven taps or a different recording? four more will tell
+  const v=Math.abs(off-1)<(n===4?.025:.015)?1:1/off,b=P*m/v,one=mean+(n+1)/2*b,mid=cue.mid;
+  stopCue();say('');
+  if(!mid){
+    $('loop').checked=false;setSpeed(100);begin(false);speed=v;countBeats=[];lead=start-b*4*v;t0=one-start/speed;seekIdx(start);led={p:one,s:start,v,n:0};
+  }else{
+    const x=(one-t0)*speed,B=song.bars.reduce((a,q)=>Math.abs(q-x)<Math.abs(a-x)?q:a,song.bars[0]);
+    const w=led&&one-led.p>15?(B-led.s)/(one-led.p):0;speed=w&&Math.abs(w/v-1)<.05?w:Math.abs(speed/v-1)<.05?speed:v;t0=one-B/speed;led={p:one,s:B,...led,v,n:0};
+    const t=now();seekIdx(t);for(const e of song.ev)if(e.j!==9){if(e.t>t+.05)e.j=0;else if(e.t<t-.1&&!e.j)e.j=3}
+  }
+  chips();
+}
+function leanTo(d){ // d: how late that hit was. Outside music never runs at exactly our speed, so lean towards the drummer
+  const t=now(),early=led.n++<24;speed=Math.min(led.v*1.07,Math.max(led.v*.93,speed*(1-(early?.25:.03)*d)));t0=perf()-t/speed+(early?.25:.08)*d;
+}
+
 function end(){
   const acc=pct();
   if($('loop').checked){const w=auto||!st.live;begin();if(!w)say('Last time round: '+acc+'%');setTimeout(()=>say(''),1800);return}
@@ -781,7 +814,7 @@ let li=-2,si=-1,bi=-2,di=-1,nx=-1,timing=null;
 const LV=['Light','Steady','Full','Biggest'];
 function fit(el,max){el.style.fontSize=max+'px';const w=el.clientWidth,n=el.scrollWidth;if(n>w)el.style.fontSize=Math.max(12,Math.floor(max*w/n*10)/10)+'px'}
 const lineText=l=>l?l.y.map(q=>q.x+(q.end?' ':'')).join('').trim():'';
-function stripReset(){li=-2;si=-1;bi=-2;di=-1;$('strip').classList.toggle('none',!timing&&(!S.words||!song?.lines));$('tapBtn').hidden=!timing}
+function stripReset(){li=-2;si=-1;bi=-2;di=-1;$('strip').classList.toggle('none',!timing&&(!S.words||!song?.lines));$('tapBtn').hidden=!timing&&!cue}
 const heldAt=t=>playing?Math.max(start,Math.min(t,stop-.002)):Math.max(0,t); // stay inside the bars being practised
 function place(t){
   const B=song.bars,q=heldAt(t);let b=bi>=0&&B[bi]<=q+.001?bi:0;while(b+1<B.length&&B[b+1]<=q+.001)b++;
@@ -809,7 +842,8 @@ async function endTiming(){
   if(T.times.length){T.x.words={text:T.x.words.text,times:T.lines.map((_,i)=>T.times[i]??null)};await put(T.x);setWords(song,T.x)}
   stripReset();
 }
-$('tapBtn').onclick=()=>{if(!timing||!playing||now()<start)return;timing.times.push(+Math.max(0,now()+(+$('shift').value||0)-(.12+late)*speed).toFixed(2));if(timing.times.length>=timing.lines.length){endTiming();say('All the lines are timed and saved.');setTimeout(()=>say(''),2500)}};
+$('tapBtn').onpointerdown=e=>{if(cue){e.preventDefault();cueTap(e.timeStamp/1000);e.currentTarget.dataset.p=1}};
+$('tapBtn').onclick=e=>{if(e.currentTarget.dataset.p){delete e.currentTarget.dataset.p;return}if(cue){cueTap(perf());return}if(!timing||!playing||now()<start)return;timing.times.push(+Math.max(0,now()+(+$('shift').value||0)-(.12+late)*speed).toFixed(2));if(timing.times.length>=timing.lines.length){endTiming();say('All the lines are timed and saved.');setTimeout(()=>say(''),2500)}};
 
 /* ---------- sheet music: drum notation written from the current part ---------- */
 const POS=[-1,-2,3,1,2,0,5,7],SP=9;
@@ -1172,7 +1206,7 @@ $('map').onclick=e=>{const b=e.target.closest('[data-learn]');if(b){const i=+b.d
 /* ---------- drums played for you ---------- */
 function chips(){
   const all=allAuto(),f=document.activeElement?.id,music=song&&(song.audio.length||song.back.length);
-  $('autoRow').innerHTML=[...ROAD,KICK].map(i=>`<button id="au${i}" data-au="${i}" style="--c:${LANES[i].c}" aria-pressed="${!byMe[i]}">${LANES[i].n}</button>`).join('')+`<button id="auMusic" aria-pressed="${S.back}" ${music?'':'hidden'}>Music</button><button id="allAuto">${all?'All off':'All on'}</button>`+(song?beatMenu():'');
+  $('autoRow').innerHTML=[...ROAD,KICK].map(i=>`<button id="au${i}" data-au="${i}" style="--c:${LANES[i].c}" aria-pressed="${!byMe[i]}">${LANES[i].n}</button>`).join('')+`<button id="auMusic" aria-pressed="${S.back}" ${music?'':'hidden'}>Music</button><button id="sync" aria-pressed="${!!(cue||led)}" ${song&&!music?'':'hidden'}>${led?'Synced':'Sync'}</button><button id="allAuto">${all?'All off':'All on'}</button>`+(song?beatMenu():'');
   if(f&&$('autoRow').contains($(f)))$(f).focus();
 }
 function setMine(l,v){byMe[l]=v;if(v&&playing)for(const e of song.ev)if(e.l===l&&!e.j&&e.t<now()+.35*speed)e.j=3} // no miss for a note that is nearly here
@@ -1188,6 +1222,7 @@ $('autoRow').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;audio();
   if(b.dataset.au!=null){setMine(+b.dataset.au,!byMe[+b.dataset.au]);chose()}
   else if(b.id==='auMusic')setMusic(!S.back);
+  else if(b.id==='sync')startCue();
   else{const v=allAuto();for(let l=0;l<8;l++)setMine(l,v);chose()}
   if(e.detail)document.activeElement?.blur?.();
 };
@@ -1277,7 +1312,7 @@ $('list').onclick=async e=>{
     sure=false;editing=null;try{await tx(o=>o.delete(x.id))}catch{return note('That song could not be removed.',true)}
     book=book.filter(r=>r!==x);note('Removed "'+x.title+'".');if(song.id===x.id)setSong(buildSong(BUILT[0]));else list()}
 };
-const openP=d=>{if(playing){pause();say('Paused. Enter or Play to carry on.')}$(d).showModal()};
+const openP=d=>{if(cue)stopCue();if(playing){pause();led=null;chips();say('Paused. Enter or Play to carry on.')}$(d).showModal()};
 $('songBtn').onclick=()=>openP('songs');$('kitBtn').onclick=()=>openP('kit');
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
 $('kit').addEventListener('close',()=>{learn=null;pads()});
